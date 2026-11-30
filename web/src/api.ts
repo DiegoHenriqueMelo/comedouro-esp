@@ -17,16 +17,45 @@ export type Alert = { tipo: string; mensagem: string; desde: string };
 
 export type FeederKind = "aparelho" | "simulado";
 
-// Um comedouro na lista da conta.
+// A pausa da agenda (D19): até o fim do dia `ate` (AAAA-MM-DD) ou, com null, até religar.
+// O servidor só manda a pausa que vale hoje.
+export type Pause = { ate: string | null };
+
+export type NextMeal = { hora: string; porcoes: number; amanha: boolean };
+
+export type LastMeal = {
+  hora: string;
+  porcoes: number | null;
+  gramas: number | null;
+  origem: string | null;
+};
+
+export type Bottle = {
+  percentual: number | null;
+  diasRestantes: number | null;
+};
+
+// Um comedouro no dashboard da conta.
 export type FeederSummary = {
   id: string;
   apelido: string;
   tipo: FeederKind;
   criadoEm: string;
   online: boolean;
-  alertas: number;
   // Aparelho que ainda não trocou o código pela senha. Simulado está sempre pareado.
   pareado: boolean;
+  estado: "ocioso" | "servindo" | "vazio" | null;
+  alertas: Alert[];
+  ultimaRefeicao: LastMeal | null;
+  proximaRefeicao: NextMeal | null;
+  garrafa: Bottle | null;
+  pausa: Pause | null;
+};
+
+export type ScheduleResponse = {
+  versao: number;
+  agenda: ScheduleItem[];
+  pausa: Pause | null;
 };
 
 // O código de 6 dígitos que a pessoa digita no portal Wi-Fi do comedouro.
@@ -58,13 +87,9 @@ export type Status = {
   onlineDesde: string | null;
   estado: "ocioso" | "servindo" | "vazio" | null;
   horaValida: boolean | null;
-  proximaRefeicao: { hora: string; porcoes: number; amanha: boolean } | null;
-  ultimaRefeicao: {
-    hora: string;
-    porcoes: number | null;
-    gramas: number | null;
-    origem: string | null;
-  } | null;
+  proximaRefeicao: NextMeal | null;
+  ultimaRefeicao: LastMeal | null;
+  pausa: Pause | null;
   hoje: { porcoes: number; gramas: number };
   limites: {
     limiteDiarioPorcoes: number;
@@ -72,7 +97,7 @@ export type Status = {
     limiteTigelaGramas: number;
   };
   tigela: { gramas: number | null; estavel: boolean } | null;
-  garrafa: { percentual: number | null; diasRestantes: number | null } | null;
+  garrafa: Bottle | null;
   sensores: { balanca: boolean; nivel: boolean } | null;
   wifi: { rssi: number } | null;
   config: {
@@ -176,11 +201,12 @@ export const api = {
       "GET",
       "/comedouros",
     ),
-  createFeeder: (apelido: string, tipo: FeederKind) =>
+  // `copiarDe`: outro comedouro da conta, de onde vêm a agenda e os limites (D20).
+  createFeeder: (apelido: string, tipo: FeederKind, copiarDe?: string) =>
     request<{ comedouro: FeederSummary; codigo: PairingCode | null }>(
       "POST",
       "/comedouros",
-      { apelido, tipo },
+      { apelido, tipo, ...(copiarDe ? { copiarDe } : {}) },
     ),
   renameFeeder: (id: string, apelido: string) =>
     request<FeederSummary>("PATCH", feeder(id), { apelido }),
@@ -196,16 +222,15 @@ export const api = {
     request<unknown>("POST", `${feeder(id)}/feed`, { porcoes, forcar }),
 
   schedules: (id: string) =>
-    request<{ versao: number; agenda: ScheduleItem[] }>(
-      "GET",
-      `${feeder(id)}/schedules`,
-    ),
+    request<ScheduleResponse>("GET", `${feeder(id)}/schedules`),
   saveSchedules: (id: string, agenda: ScheduleItem[]) =>
-    request<{ versao: number; agenda: ScheduleItem[] }>(
-      "PUT",
-      `${feeder(id)}/schedules`,
-      agenda,
-    ),
+    request<ScheduleResponse>("PUT", `${feeder(id)}/schedules`, agenda),
+  pauseSchedule: (id: string, ate: string | null) =>
+    request<ScheduleResponse>("PUT", `${feeder(id)}/pausa`, { ate }),
+  resumeSchedule: (id: string) =>
+    request<ScheduleResponse>("DELETE", `${feeder(id)}/pausa`),
+  copySchedule: (id: string, de: string) =>
+    request<ScheduleResponse>("POST", `${feeder(id)}/copiar`, { de }),
 
   config: (id: string) =>
     request<{ versao: number; config: Config; fusos: string[] }>(

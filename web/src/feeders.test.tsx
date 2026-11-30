@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, type FeederSummary, type User } from "./api";
-import { FeedersPage, feederState } from "./pages/FeedersPage";
+import { bySeverity, feederDetails, feederState } from "./messages";
+import { FeedersPage } from "./pages/FeedersPage";
 import { RemoveFeeder } from "./pages/SettingsPage";
 import { feederPath, parseRoute } from "./router";
 
@@ -19,9 +20,25 @@ const cozinha: FeederSummary = {
   tipo: "simulado",
   criadoEm: "2026-11-16T12:00:00.000Z",
   online: true,
-  alertas: 0,
   pareado: true,
+  estado: "ocioso",
+  alertas: [],
+  ultimaRefeicao: null,
+  proximaRefeicao: null,
+  garrafa: null,
+  pausa: null,
 };
+
+const alerta = (tipo: string) => ({
+  tipo,
+  mensagem: "",
+  desde: "2026-11-16T12:00:00.000Z",
+});
+
+// 10/11/2026, 14:00, no fuso do computador que roda o teste.
+const now = new Date(2026, 10, 10, 14, 0);
+const at = (day: number, hour: number, minute: number) =>
+  new Date(2026, 10, day, hour, minute).toISOString();
 
 beforeEach(() => window.history.replaceState(null, "", "/"));
 afterEach(() => vi.restoreAllMocks());
@@ -52,18 +69,34 @@ describe("rotas", () => {
   });
 });
 
-describe("estado na lista", () => {
-  it("offline é problema; aviso aberto é aviso; o resto, tudo certo", () => {
-    expect(feederState({ ...cozinha, online: false, alertas: 2 })).toEqual({
-      tone: "bad",
-      text: "Offline",
-    });
-    expect(feederState({ ...cozinha, alertas: 1 })).toEqual({
-      tone: "warn",
-      text: "1 aviso",
-    });
-    expect(feederState({ ...cozinha, alertas: 3 }).text).toBe("3 avisos");
+describe("estado no dashboard", () => {
+  it("offline é problema; o aviso mais grave aparece pelo nome; o resto, tudo certo", () => {
+    expect(
+      feederState({ ...cozinha, online: false, alertas: [alerta("offline")] }),
+    ).toEqual({ tone: "bad", text: "Offline" });
+    expect(
+      feederState({ ...cozinha, alertas: [alerta("garrafa_baixa")] }),
+    ).toEqual({ tone: "warn", text: "Ração acabando" });
+    expect(
+      feederState({
+        ...cozinha,
+        alertas: [alerta("reiniciou"), alerta("sensor_sem_leitura")],
+      }),
+    ).toEqual({ tone: "bad", text: "Sensor sem leitura e mais 1 aviso" });
     expect(feederState(cozinha)).toEqual({ tone: "ok", text: "Tudo certo" });
+  });
+
+  it("a porção que não saiu é problema, mesmo sem o aviso ter chegado", () => {
+    expect(feederState({ ...cozinha, estado: "vazio" })).toEqual({
+      tone: "bad",
+      text: "A porção não saiu",
+    });
+  });
+
+  it("pausado, sem outro problema: aviso com o dia em que volta", () => {
+    expect(
+      feederState({ ...cozinha, pausa: { ate: "2026-11-20" } }, now),
+    ).toEqual({ tone: "warn", text: "Agenda pausada até 20/11" });
   });
 
   it("aparelho que ainda não pareou: aviso, antes de tudo", () => {
@@ -78,7 +111,116 @@ describe("estado na lista", () => {
   });
 });
 
+describe("detalhes no dashboard", () => {
+  it("última e próxima refeição, e para quantos dias dá a ração", () => {
+    expect(
+      feederDetails(
+        {
+          ...cozinha,
+          ultimaRefeicao: {
+            hora: at(10, 12, 30),
+            porcoes: 2,
+            gramas: 12,
+            origem: "agenda",
+          },
+          proximaRefeicao: { hora: "18:00", porcoes: 3, amanha: false },
+          garrafa: { percentual: 63, diasRestantes: 9 },
+        },
+        now,
+      ),
+    ).toEqual(["Serviu às 12:30 · Próxima às 18:00", "Ração para 9 dias"]);
+  });
+
+  it("sem previsão, mostra o nível; com menos de 1 dia, diz isso", () => {
+    expect(
+      feederDetails(
+        { ...cozinha, garrafa: { percentual: 63, diasRestantes: null } },
+        now,
+      ),
+    ).toEqual(["Garrafa com 63%"]);
+    expect(
+      feederDetails(
+        { ...cozinha, garrafa: { percentual: 5, diasRestantes: 0 } },
+        now,
+      ),
+    ).toEqual(["Ração para menos de 1 dia"]);
+  });
+
+  it("pausado com outro aviso na frente: a pausa aparece nos detalhes", () => {
+    const paused = {
+      ...cozinha,
+      alertas: [alerta("garrafa_baixa")],
+      pausa: { ate: null },
+      proximaRefeicao: { hora: "18:00", porcoes: 3, amanha: false },
+    };
+
+    expect(feederDetails(paused, now)).toEqual([
+      "Agenda pausada até você religar",
+    ]);
+    expect(feederDetails({ ...paused, alertas: [] }, now)).toEqual([]);
+  });
+
+  it("aparelho esperando o pareamento: diz onde está o código", () => {
+    expect(
+      feederDetails({ ...cozinha, tipo: "aparelho", pareado: false }, now),
+    ).toEqual(["Toque para ver o código de pareamento."]);
+  });
+
+  it("bySeverity: problema, depois aviso, depois tudo certo, sem trocar a ordem dentro de cada um", () => {
+    const sala = { ...cozinha, id: "f2", alertas: [alerta("garrafa_baixa")] };
+    const quarto = { ...cozinha, id: "f3", online: false };
+    const varanda = { ...cozinha, id: "f4" };
+
+    expect(
+      bySeverity([cozinha, sala, quarto, varanda], now).map((f) => f.id),
+    ).toEqual(["f3", "f2", "f1", "f4"]);
+  });
+});
+
 describe("FeedersPage", () => {
+  it("o que tem problema aparece primeiro", async () => {
+    vi.spyOn(api, "feeders").mockResolvedValue({
+      aparelhoDisponivel: false,
+      comedouros: [
+        cozinha,
+        { ...cozinha, id: "f2", apelido: "Sala", online: false },
+      ],
+    });
+    render(<FeedersPage user={ana} />);
+
+    const buttons = await screen.findAllByRole("button", {
+      name: /Cozinha|Sala/,
+    });
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      expect.stringContaining("Sala"),
+      expect.stringContaining("Cozinha"),
+    ]);
+  });
+
+  it("com outro comedouro na conta, dá para criar já copiando a agenda dele", async () => {
+    vi.spyOn(api, "feeders").mockResolvedValue({
+      aparelhoDisponivel: true,
+      comedouros: [cozinha],
+    });
+    const create = vi.spyOn(api, "createFeeder").mockResolvedValue({
+      comedouro: { ...cozinha, id: "f2", apelido: "Sala" },
+      codigo: null,
+    });
+    render(<FeedersPage user={ana} />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Adicionar comedouro" }),
+    );
+    await userEvent.type(screen.getByLabelText(/Apelido/), "Sala");
+    await userEvent.selectOptions(
+      screen.getByLabelText(/^Agenda/),
+      "Copiar de Cozinha",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+
+    expect(create).toHaveBeenCalledWith("Sala", "aparelho", "f1");
+  });
+
   it("lista os comedouros, e tocar num deles abre as telas dele", async () => {
     vi.spyOn(api, "feeders").mockResolvedValue({
       aparelhoDisponivel: false,

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ApiError, type Status } from "./api";
-import { alertTone, fieldFor, situation, toneFor } from "./messages";
+import {
+  alertTone,
+  fieldFor,
+  pauseUntil,
+  situation,
+  toneFor,
+} from "./messages";
 
 // 10/11/2026, 14:00, no fuso do computador que roda o teste.
 const now = new Date(2026, 10, 10, 14, 0);
@@ -155,5 +161,31 @@ describe("alertTone", () => {
     expect(alertTone("porcao_nao_saiu")).toBe("bad");
     expect(alertTone("sensor_sem_leitura")).toBe("bad");
     expect(alertTone("offline")).toBe("bad");
+  });
+});
+
+describe("a pausa da agenda (D19)", () => {
+  it("pauseUntil: hoje, amanhã, um dia ou até religar", () => {
+    expect(pauseUntil({ ate: "2026-11-10" }, now)).toBe("até hoje");
+    expect(pauseUntil({ ate: "2026-11-11" }, now)).toBe("até amanhã");
+    expect(pauseUntil({ ate: "2026-11-20" }, now)).toBe("até 20/11");
+    expect(pauseUntil({ ate: null }, now)).toBe("até você religar");
+  });
+
+  it("pausada, a frase diz até quando, no lugar da próxima refeição", () => {
+    expect(
+      situation(
+        status({ pausa: { ate: "2026-11-20" }, proximaRefeicao: null }),
+        now,
+      ),
+    ).toBe("Cozinha serviu às 12:30. Agenda pausada até 20/11.");
+  });
+
+  it("um problema continua vindo antes da pausa", () => {
+    expect(
+      situation(status({ online: false, pausa: { ate: null } }), now),
+    ).toBe(
+      "Sem contato com o comedouro desde as 08:00. Cozinha serviu às 12:30.",
+    );
   });
 });

@@ -95,14 +95,101 @@ describe("ServeCard", () => {
 describe("SchedulePage", () => {
   const cafe = { hora: "07:30", porcoes: 2, ativo: true };
 
-  function mockApi() {
-    vi.spyOn(api, "schedules").mockResolvedValue({ versao: 2, agenda: [cafe] });
+  function mockApi(pausa: { ate: string | null } | null = null) {
+    vi.spyOn(api, "schedules").mockResolvedValue({
+      versao: 2,
+      agenda: [cafe],
+      pausa,
+    });
     vi.spyOn(api, "config").mockResolvedValue({
       versao: 2,
       config: { limiteDiarioPorcoes: 10 } as never,
       fusos: [],
     });
+    vi.spyOn(api, "feeders").mockResolvedValue({
+      aparelhoDisponivel: true,
+      comedouros: [
+        { id: "f1", apelido: "Cozinha" },
+        { id: "f2", apelido: "Sala" },
+      ] as never,
+    });
   }
+
+  it("pausar até eu religar manda ate: null", async () => {
+    mockApi();
+    const pause = vi
+      .spyOn(api, "pauseSchedule")
+      .mockResolvedValue({ versao: 3, agenda: [cafe], pausa: { ate: null } });
+    render(<SchedulePage feederId="f1" />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pausar agenda" }),
+    );
+
+    expect(pause).toHaveBeenCalledWith("f1", null);
+  });
+
+  it("pausar até um dia manda a data escolhida", async () => {
+    mockApi();
+    const pause = vi
+      .spyOn(api, "pauseSchedule")
+      .mockResolvedValue({ versao: 3, agenda: [cafe], pausa: null });
+    render(<SchedulePage feederId="f1" />);
+
+    await userEvent.click(
+      await screen.findByRole("radio", { name: "Até um dia" }),
+    );
+    await userEvent.type(screen.getByLabelText(/^Até o dia/), "2026-11-20");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pausar agenda" }),
+    );
+
+    expect(pause).toHaveBeenCalledWith("f1", "2026-11-20");
+  });
+
+  it("pausada: o aviso fica no topo, com o botão de religar", async () => {
+    mockApi({ ate: null });
+    const resume = vi
+      .spyOn(api, "resumeSchedule")
+      .mockResolvedValue({ versao: 4, agenda: [cafe], pausa: null });
+    render(<SchedulePage feederId="f1" />);
+
+    expect(
+      await screen.findByText("Agenda pausada até você religar"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Pausar agenda" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Religar agenda" }),
+    );
+
+    expect(resume).toHaveBeenCalledWith("f1");
+  });
+
+  it("copiar de outro comedouro pede confirmação e só oferece os outros", async () => {
+    mockApi();
+    const copy = vi
+      .spyOn(api, "copySchedule")
+      .mockResolvedValue({ versao: 3, agenda: [cafe], pausa: null });
+    render(<SchedulePage feederId="f1" />);
+
+    const select = await screen.findByLabelText(/^Copiar de/);
+    expect(
+      Array.from((select as HTMLSelectElement).options).map((o) => o.text),
+    ).toEqual(["Sala"]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Copiar agenda" }),
+    );
+    expect(
+      await screen.findByRole("alertdialog", {
+        name: "Copiar a agenda de Sala?",
+      }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Copiar" }));
+
+    expect(copy).toHaveBeenCalledWith("f1", "f2");
+  });
 
   it("mostra a agenda salva e a soma das porções contra o limite", async () => {
     mockApi();

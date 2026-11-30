@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { api, type FeederKind, type FeederSummary, type User } from "../api";
-import { type Tone, useAction, useLoad } from "../hooks";
-import { fieldFor, messageFor, petLine } from "../messages";
+import { useAction, useLoad } from "../hooks";
+import {
+  bySeverity,
+  feederDetails,
+  feederState,
+  fieldFor,
+  messageFor,
+  petLine,
+} from "../messages";
 import { feederPath, navigate, petPath } from "../router";
 import {
   Card,
@@ -15,7 +22,8 @@ import {
 import { Account, Notifications } from "./AccountCards";
 import { PetAvatar } from "./PetPage";
 
-// A primeira tela depois do login: os comedouros da conta. Tocar num deles abre as telas dele.
+// A primeira tela depois do login: o dashboard dos comedouros da conta, o que tem problema primeiro.
+// Tocar num deles abre as telas dele.
 export function FeedersPage(props: { user: User }) {
   const feeders = useLoad(api.feeders, 5000);
   const [adding, setAdding] = useState(false);
@@ -49,7 +57,7 @@ export function FeedersPage(props: { user: User }) {
       {!empty && (
         <Card>
           <ul className="list">
-            {comedouros.map((c) => (
+            {bySeverity(comedouros).map((c) => (
               <FeederItem key={c.id} feeder={c} />
             ))}
           </ul>
@@ -58,6 +66,7 @@ export function FeedersPage(props: { user: User }) {
 
       {adding || empty ? (
         <AddFeeder
+          others={comedouros}
           hasSimulated={comedouros.some((c) => c.tipo === "simulado")}
           hardware={aparelhoDisponivel}
           cancelable={!empty}
@@ -132,22 +141,7 @@ function Pets() {
   );
 }
 
-// O estado de um comedouro na lista, em palavras: um ponto sozinho não vale (guia, seção 5.4).
-export function feederState(feeder: FeederSummary): {
-  tone: Tone;
-  text: string;
-} {
-  if (!feeder.pareado) return { tone: "warn", text: "Esperando pareamento" };
-  if (!feeder.online) return { tone: "bad", text: "Offline" };
-  if (feeder.alertas > 0) {
-    return {
-      tone: "warn",
-      text: feeder.alertas === 1 ? "1 aviso" : `${feeder.alertas} avisos`,
-    };
-  }
-  return { tone: "ok", text: "Tudo certo" };
-}
-
+// Um comedouro no dashboard: o apelido, a coisa mais grave e, embaixo, refeições e ração.
 function FeederItem(props: { feeder: FeederSummary }) {
   const { feeder } = props;
   const state = feederState(feeder);
@@ -161,6 +155,11 @@ function FeederItem(props: { feeder: FeederSummary }) {
         <span className="list-text">
           <span className="feeder-name">{feeder.apelido}</span>
           <StateLine tone={state.tone}>{state.text}</StateLine>
+          {feederDetails(feeder).map((line) => (
+            <span key={line} className="legend">
+              {line}
+            </span>
+          ))}
           {feeder.tipo === "simulado" && (
             <span className="legend">Simulado</span>
           )}
@@ -185,6 +184,7 @@ const KINDS: { kind: FeederKind; label: string; hint: string }[] = [
 ];
 
 function AddFeeder(props: {
+  others: FeederSummary[];
   hasSimulated: boolean;
   hardware: boolean;
   cancelable: boolean;
@@ -195,6 +195,8 @@ function AddFeeder(props: {
   const [kind, setKind] = useState<FeederKind>(
     props.hardware ? "aparelho" : "simulado",
   );
+  // "" é começar com a agenda vazia; um id copia a agenda e os limites daquele comedouro (D20).
+  const [copyFrom, setCopyFrom] = useState("");
   const [error, setError] = useState<string | null>(null);
   const action = useAction();
 
@@ -214,7 +216,9 @@ function AddFeeder(props: {
     const ok = await action.run(
       async () => {
         try {
-          result = await api.createFeeder(apelido, kind);
+          result = copyFrom
+            ? await api.createFeeder(apelido, kind, copyFrom)
+            : await api.createFeeder(apelido, kind);
         } catch (err) {
           failure = err;
           throw err;
@@ -275,6 +279,26 @@ function AddFeeder(props: {
           );
         })}
       </fieldset>
+
+      {props.others.length > 0 && (
+        <Field
+          label="Agenda"
+          hint="Copiar traz os horários e os limites. A calibração é de cada aparelho."
+        >
+          <select
+            className="input"
+            value={copyFrom}
+            onChange={(e) => setCopyFrom(e.target.value)}
+          >
+            <option value="">Começar vazia</option>
+            {props.others.map((f) => (
+              <option key={f.id} value={f.id}>
+                Copiar de {f.apelido}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <FeedbackLine feedback={action.feedback} />
       <div className="inline">

@@ -1,4 +1,10 @@
-import { ApiError, type HistoryItem, type Status } from "./api";
+import {
+  ApiError,
+  type FeederSummary,
+  type HistoryItem,
+  type Pause,
+  type Status,
+} from "./api";
 
 // Traduz os códigos do servidor em frases para quem usa o app.
 
@@ -32,6 +38,9 @@ const MOTIVOS: Record<string, string> = {
   nao_encontrado: "Não encontrado: pode ter sido removido.",
   // pareamento
   nao_e_aparelho: "Só um comedouro de aparelho tem código.",
+  // pausa e cópia da agenda
+  pausa_invalida: "Escolha hoje ou um dia depois.",
+  copia_invalida: "Escolha outro comedouro para copiar.",
   // pets
   nome_do_pet_invalido: "O nome precisa ter de 1 a 30 letras.",
   especie_invalida: "Escolha gato ou cachorro.",
@@ -87,6 +96,7 @@ export function toneFor(error: unknown): "warn" | "bad" {
 
 const CAMPOS: Record<string, string> = {
   apelido_invalido: "apelido",
+  pausa_invalida: "ate",
   nome_do_pet_invalido: "nome",
   especie_invalida: "especie",
   nascimento_invalido: "nascimento",
@@ -165,13 +175,127 @@ export function situation(status: Status, now: Date = new Date()): string {
   if (status.online && !parado) {
     const proxima = status.proximaRefeicao;
     frases.push(
-      proxima
-        ? `Próxima refeição ${proxima.amanha ? "amanhã " : ""}às ${proxima.hora}.`
-        : "Nenhuma refeição ativa na agenda.",
+      status.pausa
+        ? `Agenda pausada ${pauseUntil(status.pausa, now)}.`
+        : proxima
+          ? `Próxima refeição ${proxima.amanha ? "amanhã " : ""}às ${proxima.hora}.`
+          : "Nenhuma refeição ativa na agenda.",
     );
   }
 
   return frases.join(" ");
+}
+
+// O dia AAAA-MM-DD no fuso do celular, para comparar com o `ate` da pausa.
+export function localDay(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+// "até hoje", "até amanhã", "até 20/11" ou "até você religar".
+export function pauseUntil(pausa: Pause, now: Date = new Date()): string {
+  if (pausa.ate === null) return "até você religar";
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+  );
+  if (pausa.ate === localDay(now)) return "até hoje";
+  if (pausa.ate === localDay(tomorrow)) return "até amanhã";
+  const [, month, day] = pausa.ate.split("-");
+  return `até ${day}/${month}`;
+}
+
+const SEVERITY: Record<Tone, number> = { bad: 0, warn: 1, ok: 2 };
+
+// O estado de um comedouro no dashboard, em palavras: um ponto sozinho não vale (guia, seção 5.4).
+// Uma linha só: a coisa mais grave.
+export function feederState(
+  feeder: FeederSummary,
+  now: Date = new Date(),
+): { tone: Tone; text: string } {
+  if (!feeder.pareado) return { tone: "warn", text: "Esperando pareamento" };
+  if (!feeder.online) return { tone: "bad", text: "Offline" };
+  if (feeder.estado === "vazio") {
+    return { tone: "bad", text: "A porção não saiu" };
+  }
+
+  const alerts = [...feeder.alertas].sort(
+    (a, b) => SEVERITY[alertTone(a.tipo)] - SEVERITY[alertTone(b.tipo)],
+  );
+  const [worst] = alerts;
+  if (worst) {
+    const more = alerts.length - 1;
+    const rest =
+      more === 0 ? "" : ` e mais ${more} ${more === 1 ? "aviso" : "avisos"}`;
+    return {
+      tone: alertTone(worst.tipo),
+      text: `${alertTitle(worst.tipo)}${rest}`,
+    };
+  }
+  if (feeder.pausa) {
+    return {
+      tone: "warn",
+      text: `Agenda pausada ${pauseUntil(feeder.pausa, now)}`,
+    };
+  }
+  return { tone: "ok", text: "Tudo certo" };
+}
+
+// As legendas de um comedouro no dashboard: as refeições numa linha, a ração na outra.
+export function feederDetails(
+  feeder: FeederSummary,
+  now: Date = new Date(),
+): string[] {
+  if (!feeder.pareado) return ["Toque para ver o código de pareamento."];
+
+  const meals: string[] = [];
+  if (feeder.ultimaRefeicao) {
+    const { day, time } = dayAndTime(feeder.ultimaRefeicao.hora, now);
+    meals.push(
+      day === "hoje"
+        ? `Serviu às ${time}`
+        : day === "ontem"
+          ? `Serviu ontem às ${time}`
+          : `Serviu em ${day}`,
+    );
+  }
+  if (feeder.pausa) {
+    // Se a linha de estado já fala da pausa, não repete.
+    const state = feederState(feeder, now).text;
+    if (!state.startsWith("Agenda pausada")) {
+      meals.push(`Agenda pausada ${pauseUntil(feeder.pausa, now)}`);
+    }
+  } else if (feeder.proximaRefeicao) {
+    const { hora, amanha } = feeder.proximaRefeicao;
+    meals.push(`Próxima ${amanha ? "amanhã " : ""}às ${hora}`);
+  }
+
+  const lines = [meals.join(" · ")];
+  const days = feeder.garrafa?.diasRestantes ?? null;
+  const percent = feeder.garrafa?.percentual ?? null;
+  if (days !== null) {
+    lines.push(
+      days < 1
+        ? "Ração para menos de 1 dia"
+        : `Ração para ${days} ${days === 1 ? "dia" : "dias"}`,
+    );
+  } else if (percent !== null) {
+    lines.push(`Garrafa com ${Math.round(percent)}%`);
+  }
+  return lines.filter(Boolean);
+}
+
+// O que tem problema primeiro, depois os avisos, depois o que está bem. Dentro de cada grupo, a ordem de antes.
+export function bySeverity(
+  feeders: FeederSummary[],
+  now: Date = new Date(),
+): FeederSummary[] {
+  return [...feeders].sort(
+    (a, b) =>
+      SEVERITY[feederState(a, now).tone] - SEVERITY[feederState(b, now).tone],
+  );
 }
 
 const ORIGENS: Record<string, string> = {
