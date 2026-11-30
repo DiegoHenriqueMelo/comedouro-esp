@@ -1,0 +1,14 @@
+{
+  "name": "comedouro-cad",
+  "private": true,
+  "type": "module",
+  "description": "Peças impressas do dispenser de garrafa, geradas por código",
+  "scripts": {
+    "stl": "node gerar-kit.mjs && node gerar-revestimento.mjs",
+    "stl:kit": "node gerar-kit.mjs",
+    "stl:revestimento": "node gerar-revestimento.mjs"
+  },
+  "dependencies": {
+    "manifold-3d": "3.0.0"
+  }
+}

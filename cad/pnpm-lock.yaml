@@ -1,0 +1,22 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      manifold-3d:
+        specifier: 3.0.0
+        version: 3.0.0
+
+packages:
+
+  manifold-3d@3.0.0:
+    resolution: {integrity: sha512-6XxRf5LH4s7WIlRrvtzLMg+CHio5TznIE0w0PU/Ad8IzD36QLjb64QdSeQp9ISrk4tGtIqVAycevpPe1ExGTKg==}
+
+snapshots:
+
+  manifold-3d@3.0.0: {}
