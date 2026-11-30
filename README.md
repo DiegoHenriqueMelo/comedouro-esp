@@ -27,6 +27,7 @@ O ESP32 decide cada porção sozinho: agenda, limite diário, intervalo mínimo 
 | [`server/`](server) | Servidor Node 24 + TypeScript: Fastify, DDD, MongoDB, broker MQTT embutido (aedes) e notificações push. Testes com Vitest |
 | [`web/`](web) | O app (PWA): React 19 + Vite. Em produção, o próprio servidor entrega o build |
 | [`firmware/`](firmware) | O ESP32 (PlatformIO) |
+| [`cad/`](cad) | As peças impressas, desenhadas por código (JavaScript + manifold-3d), com os STLs prontos para imprimir |
 | [`docs/`](docs) | Plano, roteiros, guia de uso, protocolo do firmware, glossário e guia de UI/UX |
 
 ## Começar em 2 minutos

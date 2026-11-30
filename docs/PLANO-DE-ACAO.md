@@ -33,7 +33,7 @@
 
 | Parte | Quem faz | Como |
 |---|---|---|
-| CAD (OpenSCAD) | Claude | Você revisa, ajusta parâmetros e manda imprimir |
+| CAD (código JS em `cad/`) | Claude | Você revisa, ajusta parâmetros e manda imprimir |
 | Eletrônica e firmware | Você | Claude explica o conceito, você escreve e monta, Claude revisa e destrava |
 | Servidor e interface (PWA) | Você | Mentoria com TDD: Claude explica, define os testes e revisa ([roteiro do sistema](ROTEIRO-SISTEMA.md)) |
 | Repositório público | Você | Só no M10 |
@@ -58,7 +58,7 @@
 | D12 | Configurar o Wi-Fi | Portal cativo (WiFiManager) | Troca de roteador sem regravar firmware |
 | D13 | Avisos | LED da própria placa + notificação push do PWA. O Telegram só entra se o push não servir (decidir na E12 do roteiro) | Sem buzzer: o aviso chega mesmo com você fora |
 | D14 | Contato com a ração | Garrafa PET (plástico de uso alimentar) e tigela de inox. Garganta, comporta, mesa e bico em **PETG natural**, removíveis sem ferramenta, com comporta reserva | Nada pintado ou com pigmento no caminho da comida; tudo sai para lavar |
-| D15 | CAD | OpenSCAD paramétrico escrito pelo Claude; impressão terceirizada em mesa de até 200 × 200 mm | CAD como código, versionável. A garganta se ajusta à garrafa que você tiver |
+| D15 | CAD | CAD por código em JavaScript (`cad/`, biblioteca manifold-3d), escrito pelo Claude. As medidas ficam em `cad/medidas.mjs`. O script gera os STLs e confere a montagem. Impressora: Bambu Lab A1 mini (180 × 180 × 180 mm) | CAD como código, versionável, na mesma linguagem do resto do projeto e sem programa para instalar além do pnpm. A garganta se ajusta à garrafa que você tiver. Trocou o OpenSCAD em 19/11/2026 |
 | D16 | Compras | Mercado Livre para começar já; AliExpress só no que fica bem mais barato | Poucos itens; o frete longo não segura o projeto |
 | D17 | Revestimento | Capa no estilo cafeteira, pedestal com a eletrônica dentro e tigela no alto (borda a ~10 cm do chão) | Nenhum fio nem peça móvel ao alcance do gato, e uma altura mais confortável para ele comer |
 | D18 | Servidor | Fastify + MongoDB com DDD e TDD, como **companheiro** do ESP32 ([roteiro do sistema](ROTEIRO-SISTEMA.md)) | Aprender backend num domínio real; configuração, histórico longo e avisos num lugar só. O ESP32 continua decidindo sozinho: com o servidor fora do ar, o gato come |
@@ -349,7 +349,7 @@ Preços são **faixas estimadas**. Confirme na hora de comprar.
 | Célula de carga de **5 kg** (barra) + módulo HX711 | 1 kit | R$ 15–30 | De 5 kg, e não de 1 kg, para aguentar o gato apoiando na tigela. Se achar, compre o HX711 com os pinos já soldados |
 | Sensor de distância **VL53L1X** | 1 | R$ 25–40 | O VL53L0X é mais barato e serve, mas erra mais com a garrafa quase vazia |
 | Capacitor eletrolítico 1000 µF, 16 V (ou kit sortido) | 1 kit | R$ 5–12 | 10 V ou mais serve |
-| Parafusos M3 de 8, 12 e 16 mm + porcas, e os parafusos da célula de carga (M4 e M5, confira no anúncio) | 1 kit | R$ 15–25 | Para a coluna, a prateleira, a célula e o fundo do pedestal |
+| Parafusos M3 de 8, 10, 16 e 30 mm + porcas, 3 parafusos M4 × 20 + porcas, e os parafusos da célula de carga (M4 e M5, confira no anúncio) | 1 kit | R$ 15–25 | Para o servo, a coluna, o pedestal, a capa, a célula e a dobradiça. A lista por peça está na seção 4.3 do [README do CAD](../cad/README.md) |
 | Pés de borracha adesivos | 1 cartela | R$ 5–10 | |
 
 Se não quiser esperar, tudo isso também tem no Mercado Livre, uns 30–50% mais caro. Um servo no ML já destrava o M3.
@@ -371,9 +371,9 @@ Se não quiser esperar, tudo isso também tem no Mercado Livre, uns 30–50% mai
 | Lote | Peças | Peso estimado | Material |
 |---|---|---|---|
 | Kit de teste (M4) | garganta, comporta + comporta reserva, cubo do braço do servo, mesa, bico, coluna interna e cupom de encaixe | 230–300 g | PETG; **natural, sem pigmento** nas peças que tocam a ração |
-| Revestimento (M9) | pedestal (2 metades + fundo), prato da balança, capa da torre (2 metades), coluna da tampa e tampa articulada | 600–800 g | PETG ou PLA de qualquer cor: nada disso toca a ração |
+| Revestimento (M9) | pedestal (2 metades + 2 fundos), prato da balança, capa da torre (2 peças), coluna da tampa (3 peças), tampa articulada e bico | ~1 kg | PETG ou PLA de qualquer cor. Só o bico toca a ração: PETG natural |
 
-**Antes de mandar imprimir:** envie o STL para o serviço e peça orçamento **por peso**. Confirme também o tamanho da mesa: o projeto assume no máximo 200 × 200 mm.
+**Antes de mandar imprimir:** envie o STL para o serviço e peça orçamento **por peso**. A impressora é uma **Bambu Lab A1 mini**: mesa de 180 × 180 mm e 180 mm de altura. Os geradores de `cad/` conferem se cada peça cabe nela com 5 mm de sobra por lado.
 
 ### 4.5 Total
 
@@ -431,7 +431,7 @@ Os preços são os que apareciam na busca e mudam com frequência. **Dica de fre
 
 ## 5. Parâmetros mecânicos iniciais
 
-Valores do modelo 3D. No OpenSCAD eles viram variáveis no topo do arquivo; os da garrafa saem da sua medição.
+Valores do CAD (`cad/`): as medidas que você confere ficam em `cad/medidas.mjs`; o desenho, em `cad/kit.mjs` e `cad/revestimento.mjs`. Os da garrafa e da tigela saem da sua medição.
 
 | Parâmetro | Valor inicial | Por quê |
 |---|---|---|
@@ -441,17 +441,17 @@ Valores do modelo 3D. No OpenSCAD eles viram variáveis no topo do arquivo; os d
 | Comporta | Leque de raio 70 mm, bolso de Ø 36 mm a 48 mm do eixo. Espessura = 1,2 × a maior medida do grão, no mínimo 6 mm (10 mm para grão de 8 mm; seção 5.2) | Com 10 mm, bolso de ≈ 10 mL → ≈ 4,6 g por giro. **Calibrar com balança** |
 | Giro | 0° para encher, 60° para servir | O furo de saída fica a 60° da garganta, em volta do eixo do servo |
 | Mesa | 4 mm, furo de saída de Ø 38–40 mm | Um pouco maior que o bolso, para ele esvaziar inteiro |
-| Folgas da comporta | 1 mm para a garganta e 0,5 mm para a mesa | A garganta desce ~0,3 mm com a garrafa cheia (seção 5.2). Ajustar no cupom do M4 |
-| Fixação da comporta | Braço redondo que vem com o servo, parafusado num **cubo** impresso. A comporta encaixa no cubo (sextavado) e trava com uma porca borboleta | A comporta sai para lavar sem ferramenta, e o servo fica montado |
-| Bico | ≈ 57 mm, inclinação de 39°, virado 15° para o centro da tigela; termina ~5 mm acima da borda | Acima de 35° a ração desliza no PETG |
+| Folgas da comporta | 1 mm para a garganta. Na mesa, ela apoia e desliza. Encaixes com 0,2 mm por lado | A garganta desce ~0,3 mm com a garrafa cheia (seção 5.2). A folga dos encaixes é ajustada no cupom do M4 |
+| Fixação da comporta | Braço redondo que vem com o servo, parafusado num **cubo** impresso. A comporta encaixa no sextavado do cubo e fica presa entre a mesa e a garganta, sem porca. Um canto do sextavado é cortado, para ela só entrar numa posição | A comporta sai para lavar sem ferramenta e não tem como ser montada virada (virada, o leque bateria na coluna). O servo fica montado |
+| Bico | Caixa de 45 × 45 mm embaixo do furo de saída da mesa, com o fundo a 39°, apoiada em duas orelhas na rampa da capa. Solta a ração 8 mm acima da borda da tigela e 13 mm para dentro | Acima de 35° a ração desliza no PETG. Sai para cima, para lavar |
 | Coluna | Perfil em U de 30 × 26 mm, 186 mm de altura, aberto atrás | O cabo do servo desce por dentro |
-| Pedestal | 160 × 332 × 63 mm, frente em meia-lua; 2 metades + fundo | Guarda a eletrônica e levanta a tigela. Cada metade cabe na mesa de 200 mm |
-| Tigela | Borda a ~10 cm do chão, sobre o prato da balança (Ø 142 mm, folga de 2 mm) | Altura mais confortável para o gato |
-| Capa da torre | 160 × 206 × 189 mm, 2 metades; avança 26 mm sobre a tigela, com uma fenda só para o bico | Esconde o mecanismo. Paredes de 1,6–2 mm para economizar plástico |
-| Coluna da tampa | 70 × 74 × 200 mm atrás da garrafa, com a dobradiça em cima | Leva o cabo do sensor de nível |
-| Altura total | ~46 cm | |
+| Pedestal | 170 × 323 × 63 mm, frente em meia-lua; 2 metades + 2 fundos | Guarda a eletrônica e a balança e levanta a tigela. Cada metade (170 × 162 mm) cabe na A1 mini |
+| Tigela | Borda a 99 mm do chão, sobre o prato da balança (Ø 142 × 8 mm, folga de 2 mm) | Altura mais confortável para o gato |
+| Capa da torre | 169 × 151 × 174 mm, 2 peças empilhadas. A de baixo fica parafusada no pedestal, com a rampa sobre a tigela e o rasgo do bico. A de cima sai para cima, para lavar | Esconde o mecanismo. Paredes de 2,5 mm e tampo de 4 mm (gato em cima, item 5 da seção 5.2). Cada peça cabe na A1 mini |
+| Coluna da tampa | 60 × 42 × 369 mm atrás da capa, parafusada no pedestal, com a dobradiça em cima; 3 peças | Leva o cabo do sensor de nível e recebe a cantoneira da parede |
+| Altura total | ~43 cm | |
 
-**Sugestões para o serviço de impressão:** PETG, camada de 0,2 mm, 3 perímetros, 20–25% de preenchimento. Na comporta, 20% de preenchimento com 4 perímetros bastam (análise de elementos finitos, seção 5.2). No cubo, paredes cheias em volta do encaixe sextavado. Garganta impressa na posição de uso; as paredes a 53° dispensam suporte.
+**Sugestões para o serviço de impressão:** PETG, camada de 0,2 mm, 3 perímetros, 20–25% de preenchimento. Na comporta, 20% de preenchimento com 4 perímetros bastam (análise de elementos finitos, seção 5.2). No cubo, 100% de preenchimento. A garganta é impressa de cabeça para baixo, com a aba na mesa, e as paredes a 53° dispensam suporte. A tabela por peça está no [README do CAD](../cad/README.md).
 
 ### 5.1 Peças em contato com a ração
 
@@ -460,15 +460,15 @@ Valores do modelo 3D. No OpenSCAD eles viram variáveis no topo do arquivo; os d
 | Tigela | Inox comprado | Solta no prato da balança | Todo dia ou a cada 2 dias; vai à lava-louças |
 | Garrafa | PET reaproveitado | Sai pela garganta | Pano úmido ao reabastecer. Quando ficar riscada ou encardida, troque por outra garrafa |
 | Garganta | PETG natural | Levanta do braço da coluna | Semanal, à mão |
-| Comporta | PETG natural | Porca borboleta | Semanal, à mão; reveze com a reserva |
-| Mesa | PETG natural | Encaixe com trava | Semanal, à mão |
-| Bico | PETG natural | Encaixe | Semanal, à mão |
+| Comporta | PETG natural | Levanta do sextavado do cubo | Semanal, à mão; reveze com a reserva |
+| Mesa | PETG natural | Levanta dos pinos da coluna | Semanal, à mão |
+| Bico | PETG natural | Levanta do rasgo da capa | Semanal, à mão |
 
 O PETG deforma com calor (a partir de ~70 °C), por isso as peças impressas são lavadas à mão, não na lava-louças.
 
 **Regras de projeto para o CAD:**
 
-1. **Nada que encosta na ração exige ferramenta para sair.** Encaixes, travas e porca borboleta.
+1. **Nada que encosta na ração exige ferramenta para sair.** Encaixes, pinos e travas.
 2. **A parte que sai para lavar não leva fio nem servo.** O servo e o cubo ficam presos na prateleira da coluna.
 3. **Paredes internas lisas, sem cantos vivos e sem texto em relevo** onde a ração passa.
 4. **Borda do furo de entrada chanfrada** do lado em que a comporta fecha, para empurrar o grão em vez de prender.
@@ -609,7 +609,7 @@ Simulação para 14, 12, 10, 8 e 6 mm: [Espessura da Comporta](https://claude.ai
 
 A economia é pequena: ~17 g contando a reserva, uns R$ 3–8. O custo de verdade está no revestimento.
 
-No M4, imprima duas comportas de espessuras diferentes (por exemplo, 10 e 12 mm) no lugar da comporta + reserva, e teste as duas com a ração real. Se afinar, a garganta e a coluna descem o mesmo tanto (um parâmetro no OpenSCAD).
+No M4, imprima duas comportas de espessuras diferentes (por exemplo, 10 e 12 mm) no lugar da comporta + reserva, e teste as duas com a ração real. Se afinar, a garganta e a coluna descem o mesmo tanto (o parâmetro `espessuras` em `cad/medidas.mjs`).
 
 **Resumo do que o cálculo mudou**
 
@@ -732,19 +732,28 @@ Pode rodar em paralelo ao M3.
 
 **Objetivo:** validar o mecanismo com ração de verdade antes de imprimir a estrutura.
 
-- [ ] Escolher a garrafa e medir: diâmetro do corpo, altura em que o ombro passa de Ø 54 mm e altura total. Mandar as medidas para o Claude.
-- [ ] Cortar o gargalo nessa altura e o fundo da garrafa. Lixar as bordas.
-- [ ] Claude escreve o OpenSCAD do kit: garganta (nas medidas da sua garrafa), comporta + reserva, cubo do braço do servo, mesa, bico, coluna e um **cupom de encaixe** (folgas de 0,3, 0,5 e 0,7 mm e o rebaixo do braço redondo do servo), seguindo as regras da seção 5.1.
-- [ ] Você revisa os parâmetros e manda imprimir (230–300 g, em PETG natural nas peças da ração).
-- [ ] Prender a coluna numa tábua com dois parafusos ou com um grampo na mesa. A base definitiva fica para o M9.
-- [ ] Montar servo, cubo, mesa, comporta, garganta, bico e garrafa.
+- [x] Claude escreve o CAD do kit, seguindo as regras da seção 5.1 (19/11/2026). O código está em `cad/kit.mjs`, os STLs em `cad/stl/kit/` e as instruções em [`cad/README.md`](../cad/README.md). O kit tem:
+  - garganta;
+  - comportas de 10 e 12 mm;
+  - cubo do braço do servo;
+  - mesa (no M4 a ração cai direto num copo; o bico entra no M9, com a capa);
+  - coluna;
+  - calço de 2 mm;
+  - **cupom de encaixe**, com folgas de 0,1, 0,2 e 0,3 mm por lado.
+
+  Ele foi gerado com as medidas padrão: garrafa de Ø 105 mm, disco do servo de Ø 21 mm e grão de 8 mm.
+- [ ] Conferir as medidas do kit na seção 1 do README do CAD: garrafa, disco do servo, altura do disco e grão. Se alguma mudar, troque em `cad/medidas.mjs` e rode `pnpm stl` em `cad/`, ou mande as medidas para o Claude.
+- [ ] Cortar o gargalo onde o ombro passa de Ø 54 mm e cortar o fundo da garrafa. Lixar as bordas.
+- [ ] Mandar imprimir: ~250 g, em PETG natural nas peças da ração. Se der, mande o cupom antes.
+- [ ] Prender o pé da coluna numa tábua de ~25 × 20 cm com 3 parafusos. A base definitiva fica para o M9.
+- [ ] Montar servo, cubo, mesa, comporta, garganta e garrafa, na ordem do README do CAD, e ajustar `anguloEncher` e `anguloServir`.
 - [ ] **Calibrar:** soltar 20 porções na balança de cozinha e dividir. Esse é o `gramasPorPorcao`.
 - [ ] Servir 50 porções com a ração do seu gato, com a garrafa cheia e com ela quase vazia, pesando a cada 10.
 - [ ] Prender um grão de propósito na borda da garganta: o servo corta, empurra ou trava?
 - [ ] O bolso esvazia inteiro em 60°? Se sobrar ração, aumentar as sacudidas ou o furo de saída.
 - [ ] A ração forma "ponte" na garganta?
-- [ ] O bico joga a ração dentro da tigela, sem espalhar?
-- [ ] Desmontar, lavar e remontar garganta, comporta, mesa e bico sem ferramenta. Meta: menos de 2 minutos.
+- [ ] A ração cai inteira no copo, embaixo do furo de saída? O bico entra no M9, com a capa.
+- [ ] Desmontar, lavar e remontar garganta, comporta e mesa sem ferramenta. Meta: menos de 2 minutos.
 - [ ] Ajustar os parâmetros e reimprimir o que precisar.
 
 **Pronto quando:** 50 porções seguidas sem travar, com variação de peso de até ±15%, e o mecanismo sai para lavar e volta sem ferramenta.
@@ -819,11 +828,21 @@ Desde 30/10/2026, a interface é um PWA servido pelo servidor Fastify, com HTTPS
 
 **Objetivo:** sair da bancada e entrar na rotina da casa, sem fio nem peça móvel ao alcance do gato.
 
-- [ ] Medir a tigela de inox (diâmetro da base e da borda, altura).
-- [ ] Claude modela o revestimento: pedestal (2 metades + fundo), prato da balança com batentes, capa da torre (2 metades, frente removível), coluna da tampa e tampa articulada com o encaixe do sensor de nível.
-- [ ] Pedir orçamento por peso e imprimir (600–800 g; PLA serve, porque nada disso toca a ração).
-- [ ] Montar a eletrônica no pedestal: ESP32, mini protoboard, HX711, borne e capacitor. Uma gota de cola quente em cada jumper para ele não soltar com a vibração.
-- [ ] Montar a célula de carga no apoio e o prato em cima, conferindo a folga de 2 mm em volta. Regular os batentes com ~5 kg no prato até encostarem (seção 5.2). Refazer a tara e a calibração.
+- [x] Claude modela o revestimento (23/11/2026). O código está em `cad/revestimento.mjs`, os 13 STLs em `cad/stl/revestimento/`, e a montagem e a lista de parafusos na seção 4 do [README do CAD](../cad/README.md). São estas peças:
+  - pedestal em 2 metades + 2 fundos, com o apoio da célula de carga e os pinos dos batentes;
+  - prato da balança e espaçador da célula;
+  - capa da torre em 2 peças: a de baixo parafusada, com a rampa e o rasgo do bico; a de cima sai para cima para lavar;
+  - coluna da tampa em 3 peças, atrás da capa;
+  - tampa articulada com o alojamento do sensor de nível;
+  - bico.
+
+  Ele foi gerado com a tigela padrão (base Ø 92, borda Ø 132, altura 37) e o corpo da garrafa com 215 mm.
+- [ ] Medir a tigela de inox (diâmetro da base e da borda, altura) e o corpo da garrafa cortada. Se mudar, troque em `cad/medidas.mjs` e gere de novo.
+- [ ] Imprimir: ~1 kg. PLA serve em tudo, menos no bico, que é PETG natural.
+- [ ] Montar na ordem da seção 4.4 do README do CAD: tudo que tem porca embaixo do tampo do pedestal vai antes dos fundos.
+- [ ] Montar a eletrônica no fundo de trás com abraçadeiras: ESP32, mini protoboard, HX711, borne e capacitor. Uma gota de cola quente em cada jumper para ele não soltar com a vibração.
+- [ ] Montar a célula de carga no apoio do fundo da frente (seta para baixo) e o prato em cima, conferindo a folga de 2 mm em volta. Batentes: rosquear até encostar no pino e voltar uma volta (0,5 mm). Refazer a tara e a calibração.
+- [ ] O bico joga a ração dentro da tigela, sem espalhar?
 - [ ] Encostar o dispenser na parede e prender a coluna da tampa com a cantoneira (ou parafusar o pedestal na base de MDF).
 - [ ] Passar os cabos do servo e do sensor de nível por dentro da coluna e da coluna da tampa. Nenhum fio pode aparecer por fora.
 - [ ] Passar o cabo da fonte pelo protetor espiral, rente ao chão e, se der, atrás de um móvel.
@@ -895,10 +914,12 @@ dispenser/
 ├── server/        # Fastify + DDD (roteiro do sistema)
 ├── web/           # PWA React + Vite + TS; o build é servido pelo server
 ├── contratos/     # schemas Zod da API, usados pelo server e pelo web
-├── cad/           # OpenSCAD paramétrico + STLs exportados
-│   ├── params.scad      # medidas da garrafa, folgas, ângulos
-│   ├── kit-teste.scad   # garganta, comporta, cubo, mesa, bico, coluna, cupom
-│   └── revestimento.scad # pedestal, prato, capa, coluna da tampa, tampa
+├── cad/           # CAD por código (JavaScript + manifold-3d) e os STLs gerados
+│   ├── medidas.mjs      # o que você mede (garrafa, servo, grão, tigela) e a impressora
+│   ├── kit.mjs          # mecanismo do M4: coluna, mesa, comporta, cubo, garganta
+│   ├── revestimento.mjs # M9: pedestal, balança, capa, coluna da tampa, tampa, bico
+│   ├── gerar-*.mjs      # montam, conferem e gravam os STLs
+│   └── stl/kit/, stl/revestimento/  # arquivos prontos para imprimir
 └── docs/          # arquitetura, esquema de ligação, fotos, decisões
 ```
 
@@ -908,7 +929,7 @@ dispenser/
 
 - **Firmware e eletrônica:** peça a explicação do conceito e uma revisão do que você escreveu. Por combinação, o Claude não entrega o firmware pronto.
 - **Simulador:** mande o `diagram.json` e o que aparece no Wokwi; o Claude ajuda a montar o circuito e a interpretar.
-- **CAD:** peça o OpenSCAD do marco atual ("faz o kit de teste do M4" + as medidas da garrafa), revise os parâmetros e mande imprimir.
+- **CAD:** peça o CAD do marco atual, com as medidas que ele pede. Medida que mudou você troca sozinho: fica em `cad/medidas.mjs`, e o `pnpm stl` gera os STLs de novo e confere a montagem.
 - **Servidor e interface:** mentoria com TDD, etapa por etapa, como explica a seção 4 do [roteiro do sistema](ROTEIRO-SISTEMA.md).
 - **Quando travar:** mande o código, uma foto da montagem e a saída do Serial Monitor juntos. É bem mais rápido de diagnosticar.
 
@@ -947,3 +968,6 @@ dispenser/
 | 04/11/2026 | Nova seção 3.4.1 com o cálculo de tensão e corrente do modelo de garrafa: consumo de cada peça, calor no regulador, queda nos fios, capacitor e gasto de energia. Medição de tensão acrescentada ao M3. |
 | 04/11/2026 | Nova seção 5.2 com o cálculo mecânico: estresse na coluna e no braço, flexão, servo contra grão preso, célula de carga e tombamento. Folga garganta–comporta passa a 1 mm, batentes da balança reguláveis, e entram a cantoneira na parede e o risco de tombar como Alto. |
 | 04/11/2026 | Análise de elementos finitos da comporta (seção 5.2, itens 7 e 8): segurança de ~54× com o servo travado; espessura mínima limitada pelo grão (1,2 × a maior medida, 10 mm para grão de 8 mm). |
+| 19/11/2026 | Kit de teste do M4 pronto para imprimir: `cad/gerar-kit.mjs` gera 9 STLs e confere a montagem (sem peça invadindo outra na varredura de 0° a 60°). O CAD passa de OpenSCAD para JavaScript + manifold-3d (D15). A comporta fica presa entre a mesa e a garganta, sem porca borboleta, e o sextavado tem um canto cortado para ela só encaixar numa posição. Um tubo de teste substitui o bico até o M9. |
+| 23/11/2026 | Impressora definida: Bambu Lab A1 mini (180 × 180 × 180 mm). A coluna do kit desceu 8 mm (prateleira a 62 mm) para caber com sobra. O pé e o apoio da mesa foram redesenhados porque a chave de fenda não alcançava 5 dos 7 parafusos (3 do pé e 2 de trás do servo), e o script passou a conferir isso. No revestimento, a capa da torre vai em 4 partes e a coluna da tampa em 2. |
+| 23/11/2026 | Revestimento do M9 modelado (`cad/revestimento.mjs`, 13 STLs). O script monta o kit, o revestimento, a tigela e a garrafa e confere 230 pares de peças. Também confere a tampa abrindo, a capa de cima saindo, a mesa e o bico saindo para lavar e onde a ração cai. A capa ficou em 2 peças empilhadas (não 4), e a coluna da tampa passou para trás da capa, parafusada no pedestal (3 peças). A mesa do kit perdeu o tubo de teste, para o bico ter altura até a tigela. As medidas passaram para `cad/medidas.mjs`. |
