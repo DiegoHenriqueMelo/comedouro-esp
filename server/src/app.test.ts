@@ -26,7 +26,7 @@ describe("API /v1", () => {
       const res = await t.inject({ method: "GET", url: `${t.base}/schedules` });
 
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ versao: 1, agenda: [] });
+      expect(res.json()).toEqual({ versao: 1, agenda: [], pausa: null });
     });
 
     it("PUT /v1/schedules válido devolve a versão nova e a agenda em ordem de horário", async () => {
@@ -37,7 +37,11 @@ describe("API /v1", () => {
       });
 
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ versao: 2, agenda: [cafe, jantar] });
+      expect(res.json()).toEqual({
+        versao: 2,
+        agenda: [cafe, jantar],
+        pausa: null,
+      });
     });
 
     it("PUT com porcoes: 'dois' devolve 400 (forma errada)", async () => {
@@ -76,7 +80,7 @@ describe("API /v1", () => {
       });
 
       const res = await t.inject({ method: "GET", url: `${t.base}/schedules` });
-      expect(res.json()).toEqual({ versao: 1, agenda: [] });
+      expect(res.json()).toEqual({ versao: 1, agenda: [], pausa: null });
     });
   });
 

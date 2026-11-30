@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ErroDeDominio } from "../shared/erro-de-dominio.js";
 import { Configuration } from "./configuration.js";
 import { Feeder } from "./feeder.js";
+import { Pause } from "./pause.js";
 import { Portion } from "./portion.js";
 import { ScheduledMeal } from "./scheduled-meal.js";
 import { Timing } from "./timing.js";
@@ -260,6 +261,128 @@ describe("Feeder", () => {
       // confere: tudo como estava antes da tentativa
       expect(feeder.configuration.dailyLimitPortions).toBe(10);
       expect(feeder.version).toBe(2);
+    });
+  });
+
+  describe("pausa da agenda (D19)", () => {
+    const TODAY = "2026-11-10";
+
+    it("um alimentador novo não está pausado", () => {
+      const feeder = Feeder.create();
+
+      expect(feeder.pause).toBeNull();
+      expect(feeder.isPausedOn(TODAY)).toBe(false);
+    });
+
+    it("pausar sobe a versão e gera o evento: a pausa vai para o aparelho na configuração", () => {
+      const feeder = Feeder.create();
+
+      feeder.pauseSchedule(Pause.create("2026-11-12", TODAY));
+
+      expect(feeder.version).toBe(2);
+      expect(feeder.isPausedOn("2026-11-12")).toBe(true);
+      expect(feeder.isPausedOn("2026-11-13")).toBe(false);
+      expect(feeder.pullEvents()).toEqual([
+        { type: "ConfiguracaoAlterada", version: 2 },
+      ]);
+    });
+
+    it("religar tira a pausa e sobe a versão", () => {
+      const feeder = Feeder.create();
+      feeder.pauseSchedule(Pause.create(null, TODAY));
+
+      feeder.resumeSchedule();
+
+      expect(feeder.pause).toBeNull();
+      expect(feeder.version).toBe(3);
+    });
+
+    it("religar um alimentador que não está pausado não muda nada", () => {
+      const feeder = Feeder.create();
+
+      feeder.resumeSchedule();
+
+      expect(feeder.version).toBe(1);
+      expect(feeder.pullEvents()).toEqual([]);
+    });
+
+    it("a pausa não mexe na agenda nem na configuração", () => {
+      const feeder = Feeder.create();
+      feeder.replaceSchedule([meal("07:30", 2)]);
+
+      feeder.pauseSchedule(Pause.create(null, TODAY));
+
+      expect(feeder.schedule).toHaveLength(1);
+      expect(feeder.configuration).toEqual(Configuration.default());
+    });
+
+    it("restore devolve a pausa salva", () => {
+      const feeder = Feeder.restore(
+        [],
+        Configuration.default(),
+        4,
+        Pause.restore("2026-11-12"),
+      );
+
+      expect(feeder.pause?.until).toBe("2026-11-12");
+    });
+  });
+
+  describe("copiar a agenda de outro comedouro (D20)", () => {
+    it("copia os horários e os limites (diário, intervalo e tigela), numa versão só", () => {
+      const source = Feeder.create();
+      source.replaceConfiguration(
+        config({
+          dailyLimitPortions: 6,
+          minIntervalMinutes: 120,
+          bowlLimitGrams: 4,
+        }),
+      );
+      source.replaceSchedule([meal("07:30", 2), meal("18:00", 3)]);
+      const target = Feeder.create();
+      target.pullEvents();
+
+      target.copyRoutineFrom(source);
+
+      expect(target.schedule.map((m) => m.timing.toString())).toEqual([
+        "07:30",
+        "18:00",
+      ]);
+      expect(target.configuration).toMatchObject({
+        dailyLimitPortions: 6,
+        minIntervalMinutes: 120,
+        bowlLimitGrams: 4,
+      });
+      expect(target.version).toBe(2);
+      expect(target.pullEvents()).toHaveLength(1);
+    });
+
+    it("não copia o que é de cada aparelho: gramas por porção, ângulos, garrafa e fuso", () => {
+      const source = Feeder.create();
+      source.replaceConfiguration(
+        config({
+          gramsPerPortion: 9,
+          fillAngle: 10,
+          serveAngle: 90,
+          bottleHeightMm: 300,
+          timeZone: "America/Manaus",
+        }),
+      );
+      const target = Feeder.create();
+
+      target.copyRoutineFrom(source);
+
+      expect(target.configuration).toEqual(Configuration.default());
+    });
+
+    it("não copia a pausa", () => {
+      const source = Feeder.create();
+      source.pauseSchedule(Pause.create(null, "2026-11-10"));
+      const target = Feeder.create();
+
+      target.copyRoutineFrom(source);
+
+      expect(target.pause).toBeNull();
     });
   });
 });

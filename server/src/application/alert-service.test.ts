@@ -45,6 +45,64 @@ describe("alertas", () => {
     expect(aviso?.body).toContain("3 dia");
   });
 
+  describe("previsão: ração para 2 dias ou menos", () => {
+    // 10 porções de 6 g por dia = 60 g por dia.
+    const agenda = [
+      { hora: "07:00", porcoes: 5, ativo: true },
+      { hora: "19:00", porcoes: 5, ativo: true },
+    ];
+
+    it("avisa mesmo com a garrafa acima de 20%: o consumo é que manda", async () => {
+      const t = await buildTestSystem({ device: { bottleCapacityGrams: 500 } });
+      await t.inject({
+        method: "PUT",
+        url: `${t.base}/schedules`,
+        payload: agenda,
+      });
+
+      await simulate(t, { garrafaGramas: 150 }); // 30% da garrafa, 2 dias
+
+      expect(await openAlerts(t)).toContain("garrafa_baixa");
+      const aviso = t.notifier.sent.find(
+        (n) => n.title === "Cozinha: Ração acabando",
+      );
+      expect(aviso?.body).toBe(
+        "A garrafa está com 30%. Dá para cerca de 2 dias.",
+      );
+    });
+
+    it("com 3 dias ou mais e a garrafa acima de 20%, não avisa", async () => {
+      const t = await buildTestSystem({ device: { bottleCapacityGrams: 500 } });
+      await t.inject({
+        method: "PUT",
+        url: `${t.base}/schedules`,
+        payload: agenda,
+      });
+
+      await simulate(t, { garrafaGramas: 180 }); // 36%, 3 dias
+
+      expect(await openAlerts(t)).not.toContain("garrafa_baixa");
+    });
+
+    it("menos de 1 dia: diz isso, em vez de '0 dias'", async () => {
+      const t = await buildTestSystem();
+      await t.inject({
+        method: "PUT",
+        url: `${t.base}/schedules`,
+        payload: agenda,
+      });
+
+      await simulate(t, { garrafaGramas: 40 });
+
+      const aviso = t.notifier.sent.find(
+        (n) => n.title === "Cozinha: Ração acabando",
+      );
+      expect(aviso?.body).toBe(
+        "A garrafa está com 4%. Dá para menos de 1 dia.",
+      );
+    });
+  });
+
   it("R13: o mesmo problema não avisa de novo a cada estado recebido", async () => {
     const t = await buildTestSystem();
 

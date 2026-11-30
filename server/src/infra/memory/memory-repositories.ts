@@ -1,9 +1,12 @@
 import {
   type ConfigDto,
   fromConfigDto,
+  fromPauseDto,
   fromScheduleDto,
+  type PauseDto,
   type ScheduleItemDto,
   toConfigDto,
+  toPauseDto,
   toScheduleDto,
 } from "../../application/dto.js";
 import type {
@@ -50,6 +53,7 @@ type FeederSnapshot = {
   version: number;
   config: ConfigDto;
   schedule: ScheduleItemDto[];
+  pause: PauseDto | null;
 };
 
 export class MemoryFeederRepository implements FeederRepository {
@@ -62,6 +66,7 @@ export class MemoryFeederRepository implements FeederRepository {
       fromScheduleDto(this.saved.schedule),
       fromConfigDto(this.saved.config),
       this.saved.version,
+      fromPauseDto(this.saved.pause),
     );
   }
 
@@ -77,6 +82,7 @@ export class MemoryFeederRepository implements FeederRepository {
       version: feeder.version,
       config: toConfigDto(feeder.configuration),
       schedule: toScheduleDto(feeder.schedule),
+      pause: toPauseDto(feeder.pause),
     };
   }
 }

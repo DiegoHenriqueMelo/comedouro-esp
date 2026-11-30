@@ -26,6 +26,8 @@ export type CodigoDeErro =
   | "foto_invalida"
   | "codigo_invalido"
   | "nao_e_aparelho"
+  | "pausa_invalida"
+  | "copia_invalida"
   | "conflito_de_versao";
 
 export class ErroDeDominio extends Error {

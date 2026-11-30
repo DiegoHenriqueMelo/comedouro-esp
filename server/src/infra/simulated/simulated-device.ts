@@ -87,6 +87,12 @@ export class SimulatedDevice {
       this.bowlGrams = 0;
       this.eatAt = null;
     }
+    // D19: pausado, a agenda não serve nem avisa. O que passou na pausa fica para trás:
+    // ao religar, a agenda segue do próximo horário, sem servir atrasado.
+    if (this.isPaused()) {
+      this.skipPastMeals(true);
+      return;
+    }
     if (this.empty || this.isBusy()) return;
 
     const { minutes } = localParts(now, this.payload.config.fusoHorario);
@@ -290,6 +296,12 @@ export class SimulatedDevice {
     return Math.round(grams * 10) / 10;
   }
 
+  // A pausa vale até o fim do dia `ate`, no fuso do comedouro; com `ate` null, até religar.
+  private isPaused(): boolean {
+    const pausa = this.payload?.pausa;
+    return !!pausa && (pausa.ate === null || this.day <= pausa.ate);
+  }
+
   private isBusy(): boolean {
     return this.busyUntil !== null && this.clock.now() < this.busyUntil;
   }
@@ -309,14 +321,16 @@ export class SimulatedDevice {
     }
   }
 
-  private skipPastMeals(): void {
+  // `includingNow`: também a refeição deste minuto (na pausa, ela não sai).
+  private skipPastMeals(includingNow = false): void {
     if (!this.payload) return;
     const { minutes } = localParts(
       this.clock.now(),
       this.payload.config.fusoHorario,
     );
     for (const meal of this.payload.agenda) {
-      if (toMinutes(meal.hora) < minutes) {
+      const due = toMinutes(meal.hora);
+      if (due < minutes || (includingNow && due === minutes)) {
         this.done.add(`${this.day}|${meal.hora}`);
       }
     }

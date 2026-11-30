@@ -1,4 +1,5 @@
 import { ErroDeDominio } from "../shared/erro-de-dominio.js";
+import { isRealDay } from "../shared/local-time.js";
 
 // O pet é só um cadastro (D5): não tem vínculo com comedouro, porque o comedouro não sabe quem comeu.
 
@@ -98,7 +99,7 @@ export class Pet {
     }
 
     if (data.birthDate !== null) {
-      if (!isRealDate(data.birthDate) || data.birthDate > today) {
+      if (!isRealDay(data.birthDate) || data.birthDate > today) {
         throw new ErroDeDominio(
           "nascimento_invalido",
           `o nascimento precisa ser uma data até hoje (${today}); recebido: ${data.birthDate}`,
@@ -124,11 +125,4 @@ export class Pet {
         data.weightKg === null ? null : Math.round(data.weightKg * 100) / 100,
     };
   }
-}
-
-// "2026-02-30" tem o formato certo, mas não existe.
-function isRealDate(text: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
-  const date = new Date(`${text}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
 }

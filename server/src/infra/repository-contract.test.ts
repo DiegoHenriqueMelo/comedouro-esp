@@ -20,6 +20,7 @@ import type { DeviceEvent } from "../domain/device/device.js";
 import { Feeder } from "../domain/feeder/feeder.js";
 import { FeederProfile } from "../domain/feeder/feeder-profile.js";
 import { PairingCode } from "../domain/feeder/pairing-code.js";
+import { Pause } from "../domain/feeder/pause.js";
 import { Pet } from "../domain/pet/pet.js";
 import { User } from "../domain/user/user.js";
 import {
@@ -99,6 +100,19 @@ function contract(name: string, create: () => Promise<Repositories>) {
         expect(loaded?.version).toBe(2);
         expect(loaded?.schedule).toEqual(feeder.schedule);
         expect(loaded?.configuration).toEqual(feeder.configuration);
+      });
+
+      it("guarda a pausa, e religar apaga", async () => {
+        const feeder = Feeder.create();
+        await r.feeders.save(feeder, null);
+
+        feeder.pauseSchedule(Pause.create("2026-11-12", "2026-11-10"));
+        await r.feeders.save(feeder, 1);
+        expect((await r.feeders.load())?.pause?.until).toBe("2026-11-12");
+
+        feeder.resumeSchedule();
+        await r.feeders.save(feeder, 2);
+        expect((await r.feeders.load())?.pause).toBeNull();
       });
 
       it("mexer no objeto depois de salvar não muda o que está salvo", async () => {

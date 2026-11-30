@@ -2,9 +2,12 @@ import { Binary, type Collection, type Db, MongoServerError } from "mongodb";
 import {
   type ConfigDto,
   fromConfigDto,
+  fromPauseDto,
   fromScheduleDto,
+  type PauseDto,
   type ScheduleItemDto,
   toConfigDto,
+  toPauseDto,
   toScheduleDto,
 } from "../../application/dto.js";
 import type {
@@ -60,6 +63,8 @@ type FeederDoc = {
   version: number;
   config: ConfigDto;
   schedule: ScheduleItemDto[];
+  // Documentos de antes da P5 não têm o campo.
+  pause?: PauseDto | null;
   updatedAt: Date;
 };
 
@@ -80,6 +85,7 @@ export class MongoFeederRepository implements FeederRepository {
       fromScheduleDto(doc.schedule),
       fromConfigDto(doc.config),
       doc.version,
+      fromPauseDto(doc.pause),
     );
   }
 
@@ -90,6 +96,7 @@ export class MongoFeederRepository implements FeederRepository {
       version: feeder.version,
       config: toConfigDto(feeder.configuration),
       schedule: toScheduleDto(feeder.schedule),
+      pause: toPauseDto(feeder.pause),
       updatedAt: new Date(),
     };
 

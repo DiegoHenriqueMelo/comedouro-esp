@@ -7,7 +7,7 @@ import type {
 import { Portion } from "../domain/feeder/portion.js";
 import { localParts } from "../domain/shared/local-time.js";
 import type { AlertService } from "./alert-service.js";
-import { toConfigDto, toScheduleDto } from "./dto.js";
+import { toConfigDto, toPauseDto, toScheduleDto } from "./dto.js";
 import type { FeederService } from "./feeder-service.js";
 import type {
   Clock,
@@ -130,10 +130,17 @@ export class DeviceService {
     const appliedVersion = state?.configVersion ?? null;
 
     // A próxima refeição ativa: a primeira depois de agora ou, se hoje acabou, a primeira de amanhã.
+    // Pausada só até hoje, é a primeira de amanhã; pausada além disso, nenhuma por perto.
     const nowMinutes = localParts(now, timeZone).minutes;
     const actives = toScheduleDto(feeder.schedule).filter((m) => m.ativo);
-    const next =
-      actives.find((m) => toMinutes(m.hora) > nowMinutes) ?? actives[0] ?? null;
+    const pause = this.feeders.activePause(feeder);
+    const first = actives[0] ?? null;
+    const next: { hora: string; porcoes: number; amanha: boolean } | null =
+      pause === null
+        ? nextMeal(actives, nowMinutes)
+        : pause.until === today && first
+          ? { hora: first.hora, porcoes: first.porcoes, amanha: true }
+          : null;
 
     return {
       hora: now.toISOString(),
@@ -141,13 +148,8 @@ export class DeviceService {
       onlineDesde: onlineChangedAt?.toISOString() ?? null,
       estado: state?.state ?? null,
       horaValida: state?.timeValid ?? null,
-      proximaRefeicao: next
-        ? {
-            hora: next.hora,
-            porcoes: next.porcoes,
-            amanha: toMinutes(next.hora) <= nowMinutes,
-          }
-        : null,
+      proximaRefeicao: next,
+      pausa: toPauseDto(pause),
       ultimaRefeicao: last
         ? {
             hora: last.at.toISOString(),
@@ -193,6 +195,20 @@ export class DeviceService {
       })),
     };
   }
+}
+
+function nextMeal(
+  actives: { hora: string; porcoes: number }[],
+  nowMinutes: number,
+) {
+  const meal =
+    actives.find((m) => toMinutes(m.hora) > nowMinutes) ?? actives[0] ?? null;
+  if (!meal) return null;
+  return {
+    hora: meal.hora,
+    porcoes: meal.porcoes,
+    amanha: toMinutes(meal.hora) <= nowMinutes,
+  };
 }
 
 function toMinutes(hora: string): number {

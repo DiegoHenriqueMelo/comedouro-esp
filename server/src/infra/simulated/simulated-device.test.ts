@@ -183,3 +183,73 @@ describe("dispositivo simulado: a agenda", () => {
     expect(t.simulated.state().state).toBe("ocioso");
   });
 });
+
+describe("dispositivo simulado: a pausa (D19)", () => {
+  async function pause(t: TestSystem, ate: string | null) {
+    const res = await t.inject({
+      method: "PUT",
+      url: `${t.base}/pausa`,
+      payload: { ate },
+    });
+    expect(res.statusCode).toBe(200);
+    await t.device.settled();
+  }
+
+  it("pausado, pula a refeição agendada sem avisar", async () => {
+    const t = await buildTestSystem();
+    await setSchedule(t, [almoco]);
+
+    await pause(t, null);
+    await t.advance(60);
+
+    expect(await types(t)).toEqual(["reiniciou"]);
+    expect(t.notifier.sent.map((n) => n.title)).not.toContain(
+      "Cozinha: Refeição pulada",
+    );
+  });
+
+  it("pausado, o servir agora continua funcionando", async () => {
+    const t = await buildTestSystem();
+    await pause(t, null);
+
+    const res = await t.inject({
+      method: "POST",
+      url: `${t.base}/feed`,
+      payload: { porcoes: 1 },
+    });
+    await t.device.settled();
+
+    expect(res.statusCode).toBe(202);
+    expect(await types(t)).toEqual(["reiniciou", "refeicao_servida"]);
+  });
+
+  it("religado, não serve atrasado o que passou durante a pausa: segue do próximo horário", async () => {
+    const t = await buildTestSystem();
+    await setSchedule(t, [almoco, { hora: "14:00", porcoes: 1, ativo: true }]);
+    await pause(t, null);
+
+    await t.advance(40); // 12:40: o almoço das 12:30 passou pausado
+    const res = await t.inject({ method: "DELETE", url: `${t.base}/pausa` });
+    expect(res.statusCode).toBe(200);
+    await t.advance(90); // 14:10
+
+    const history = await t.runtime.devices.history(50);
+    expect(history.map((e) => e.tipo).reverse()).toEqual([
+      "reiniciou",
+      "refeicao_servida",
+    ]);
+    expect(history[0]).toMatchObject({ porcoes: 1, origem: "agenda" });
+  });
+
+  it("pausado até hoje: amanhã a agenda volta sozinha", async () => {
+    const t = await buildTestSystem();
+    await setSchedule(t, [almoco]);
+    await pause(t, "2026-11-10");
+
+    await t.advance(60); // 13:00 de hoje: pulou
+    expect(await types(t)).toEqual(["reiniciou"]);
+
+    await t.advance(24 * 60); // 13:00 de amanhã
+    expect(await types(t)).toEqual(["reiniciou", "refeicao_servida"]);
+  });
+});

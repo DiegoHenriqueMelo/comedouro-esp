@@ -111,6 +111,30 @@ export class Configuration {
     return new Configuration(props);
   }
 
+  // D20: copiar a agenda de outro comedouro leva os limites (diário, intervalo e tigela).
+  // Gramas por porção, ângulos, altura da garrafa e fuso são de cada aparelho e ficam.
+  withLimitsOf(other: Configuration): Configuration {
+    return Configuration.create({
+      ...this.toProps(),
+      dailyLimitPortions: other.dailyLimitPortions,
+      minIntervalMinutes: other.minIntervalMinutes,
+      bowlLimitGrams: other.bowlLimitGrams,
+    });
+  }
+
+  toProps(): ConfigurationProps {
+    return {
+      gramsPerPortion: this.gramsPerPortion,
+      dailyLimitPortions: this.dailyLimitPortions,
+      minIntervalMinutes: this.minIntervalMinutes,
+      bowlLimitGrams: this.bowlLimitGrams,
+      bottleHeightMm: this.bottleHeightMm,
+      fillAngle: this.fillAngle,
+      serveAngle: this.serveAngle,
+      timeZone: this.timeZone,
+    };
+  }
+
   static default(): Configuration {
     return Configuration.create({
       gramsPerPortion: 6,

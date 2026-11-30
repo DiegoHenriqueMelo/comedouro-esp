@@ -30,15 +30,16 @@ describe("comedouros da conta", () => {
     expect(res.json()).toEqual({
       aparelhoDisponivel: false,
       comedouros: [
-        {
+        expect.objectContaining({
           id: t.runtime.id,
           apelido: "Cozinha",
           tipo: "simulado",
           criadoEm: expect.any(String),
           online: true,
-          alertas: 1, // o "reiniciou" de quando o simulado liga
+          // o "reiniciou" de quando o simulado liga
+          alertas: [expect.objectContaining({ tipo: "reiniciou" })],
           pareado: true,
-        },
+        }),
       ],
     });
   });
@@ -242,6 +243,9 @@ describe("comedouros da conta", () => {
       ["POST", "/feed"],
       ["POST", "/alerts/ack"],
       ["POST", "/simulador"],
+      ["PUT", "/pausa"],
+      ["DELETE", "/pausa"],
+      ["POST", "/copiar"],
       ["PATCH", ""],
       ["DELETE", ""],
     ] as const)(

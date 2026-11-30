@@ -1,4 +1,6 @@
 import { Feeder } from "../domain/feeder/feeder.js";
+import { Pause } from "../domain/feeder/pause.js";
+import { localParts } from "../domain/shared/local-time.js";
 import {
   type ConfigDto,
   fromConfigDto,
@@ -6,7 +8,7 @@ import {
   type ScheduleItemDto,
   toConfigPayload,
 } from "./dto.js";
-import type { Device, FeederRepository } from "./ports.js";
+import type { Clock, Device, FeederRepository } from "./ports.js";
 
 type Log = { warn(obj: unknown, msg: string): void };
 
@@ -15,6 +17,7 @@ export class FeederService {
   constructor(
     private readonly repository: FeederRepository,
     private readonly device: Pick<Device, "publishConfiguration">,
+    private readonly clock: Clock,
     private readonly log: Log = { warn: () => {} },
   ) {}
 
@@ -38,6 +41,32 @@ export class FeederService {
     return this.change((feeder) =>
       feeder.replaceConfiguration(fromConfigDto(dto)),
     );
+  }
+
+  // D19: `until` null pausa até alguém religar.
+  async pause(until: string | null): Promise<Feeder> {
+    return this.change((feeder) =>
+      feeder.pauseSchedule(Pause.create(until, this.today(feeder))),
+    );
+  }
+
+  async resume(): Promise<Feeder> {
+    return this.change((feeder) => feeder.resumeSchedule());
+  }
+
+  // D20: os horários e os limites de outro comedouro.
+  async copyFrom(source: Feeder): Promise<Feeder> {
+    return this.change((feeder) => feeder.copyRoutineFrom(source));
+  }
+
+  // A pausa que vale hoje, ou null: uma pausa até ontem já acabou.
+  activePause(feeder: Feeder): Pause | null {
+    return feeder.isPausedOn(this.today(feeder)) ? feeder.pause : null;
+  }
+
+  // O dia de hoje no fuso do comedouro, não no do servidor.
+  today(feeder: Feeder): string {
+    return localParts(this.clock.now(), feeder.configuration.timeZone).day;
   }
 
   // Manda a configuração atual para o dispositivo (ao subir o servidor e quando o dispositivo volta).

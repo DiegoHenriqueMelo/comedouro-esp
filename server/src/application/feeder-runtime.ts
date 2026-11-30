@@ -38,7 +38,12 @@ export class FeederRuntime {
         ),
     };
 
-    this.feeders = new FeederService(repositories.feeder, handle.device, log);
+    this.feeders = new FeederService(
+      repositories.feeder,
+      handle.device,
+      clock,
+      log,
+    );
     this.alerts = new AlertService(
       repositories.alerts,
       feederNotifier,

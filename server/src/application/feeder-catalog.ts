@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
+import type { Feeder } from "../domain/feeder/feeder.js";
 import {
   type FeederKind,
   FeederProfile,
@@ -77,10 +78,12 @@ export class FeederCatalog {
     return Promise.all(sorted.map((p) => this.runtimeOf(p)));
   }
 
+  // `copyFrom`: um comedouro da mesma conta, de onde vêm a agenda e os limites (D20).
   async create(
     ownerId: string,
     nickname: string,
     kind: FeederKind,
+    copyFrom?: string,
   ): Promise<{ runtime: FeederRuntime; code: PairingCode | null }> {
     if (kind === "aparelho" && !this.deps.devices.supportsHardware) {
       throw new ErroDeDominio(
@@ -112,9 +115,14 @@ export class FeederCatalog {
       kind,
       createdAt: this.deps.clock.now(),
     });
+    // A origem da cópia é conferida antes de criar: um 404 aqui não deixa comedouro pela metade.
+    const source = copyFrom
+      ? await (await this.get(ownerId, copyFrom)).feeders.get()
+      : null;
 
     await this.deps.profiles.save(profile);
     const runtime = await this.start(profile);
+    if (source) await runtime.feeders.copyFrom(source);
     // Um aparelho nasce esperando o pareamento: o app já mostra o código.
     const code = kind === "aparelho" ? await this.newCode(profile.id) : null;
     return { runtime, code };
@@ -190,6 +198,23 @@ export class FeederCatalog {
       throw new NaoEncontrado();
     }
     return this.start(profile);
+  }
+
+  // D20: a agenda e os limites de um comedouro da conta para outro.
+  async copySchedule(
+    ownerId: string,
+    fromId: string,
+    toId: string,
+  ): Promise<Feeder> {
+    if (fromId === toId) {
+      throw new ErroDeDominio(
+        "copia_invalida",
+        "escolha outro comedouro para copiar a agenda",
+      );
+    }
+    const source = await this.get(ownerId, fromId);
+    const target = await this.get(ownerId, toId);
+    return target.feeders.copyFrom(await source.feeders.get());
   }
 
   async rename(

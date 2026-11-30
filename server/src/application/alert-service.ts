@@ -11,6 +11,8 @@ type Log = { warn(obj: unknown, msg: string): void };
 
 export const OFFLINE_ALERT_MINUTES = 30;
 export const LOW_BOTTLE_PERCENT = 20;
+// A previsão (P5): avisa quando a ração dá para esse tanto de dias ou menos, mesmo com a garrafa acima de 20%.
+export const LOW_BOTTLE_DAYS = 2;
 
 const TITLES: Record<AlertType, string> = {
   garrafa_baixa: "Ração acabando",
@@ -59,18 +61,24 @@ export class AlertService {
   }
 
   async onState(state: DeviceState): Promise<void> {
-    const percent = state.bottle.percent;
-    if (percent !== null && percent < LOW_BOTTLE_PERCENT) {
-      const days = state.bottle.daysLeft;
+    const { percent, daysLeft: days } = state.bottle;
+    const low =
+      (percent !== null && percent < LOW_BOTTLE_PERCENT) ||
+      (days !== null && days <= LOW_BOTTLE_DAYS);
+    if (low) {
+      const nivel =
+        percent === null ? "" : `A garrafa está com ${Math.round(percent)}%.`;
       const prazo =
         days === null
           ? ""
-          : ` Dá para cerca de ${days} ${days === 1 ? "dia" : "dias"}.`;
+          : days < 1
+            ? "Dá para menos de 1 dia."
+            : `Dá para cerca de ${days} ${days === 1 ? "dia" : "dias"}.`;
       await this.open(
         "garrafa_baixa",
-        `A garrafa está com ${Math.round(percent)}%.${prazo}`,
+        [nivel, prazo].filter(Boolean).join(" "),
       );
-    } else if (percent !== null) {
+    } else if (percent !== null || days !== null) {
       await this.alerts.close("garrafa_baixa");
     }
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ErroDeDominio } from "../domain/shared/erro-de-dominio.js";
-import { MemoryFeederRepository } from "../infra/memory/memory-repositories.js";
+import {
+  FixedClock,
+  MemoryFeederRepository,
+} from "../infra/memory/memory-repositories.js";
 import type { ConfigPayload } from "./dto.js";
 import { FeederService } from "./feeder-service.js";
 
@@ -17,7 +20,11 @@ function setup() {
   return {
     repository,
     published,
-    service: new FeederService(repository, device),
+    service: new FeederService(
+      repository,
+      device,
+      new FixedClock(new Date("2026-11-10T15:00:00.000Z")),
+    ),
   };
 }
 
@@ -70,11 +77,15 @@ describe("FeederService", () => {
 
   it("se o dispositivo está fora do ar, a mudança continua salva", async () => {
     const repository = new MemoryFeederRepository();
-    const service = new FeederService(repository, {
-      publishConfiguration: async () => {
-        throw new Error("broker fora do ar");
+    const service = new FeederService(
+      repository,
+      {
+        publishConfiguration: async () => {
+          throw new Error("broker fora do ar");
+        },
       },
-    });
+      new FixedClock(new Date("2026-11-10T15:00:00.000Z")),
+    );
 
     const feeder = await service.updateSchedule([cafe]);
 

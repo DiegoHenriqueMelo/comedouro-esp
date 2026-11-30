@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { toConfigDto, toScheduleDto } from "../application/dto.js";
+import { toConfigDto, toPauseDto, toScheduleDto } from "../application/dto.js";
 import type { FeederRuntime } from "../application/feeder-runtime.js";
 import type {
   PushSubscriptionRepository,
@@ -66,7 +66,12 @@ const subscriptionSchema = z.object({
 const newFeederSchema = z.object({
   apelido: z.string().max(200),
   tipo: z.enum(["aparelho", "simulado"]),
+  copiarDe: z.string().optional(),
 });
+
+const pauseSchema = z.object({ ate: z.string().max(20).nullable() });
+
+const copySchema = z.object({ de: z.string() });
 
 const renameSchema = z.object({ apelido: z.string().max(200) });
 
@@ -77,8 +82,13 @@ const simulatorSchema = z.object({
   nivel: z.boolean().optional(),
 });
 
-function scheduleResponse(feeder: Feeder) {
-  return { versao: feeder.version, agenda: toScheduleDto(feeder.schedule) };
+// A agenda e a pausa que vale hoje (uma pausa que já passou aparece como null).
+function scheduleResponse(runtime: FeederRuntime, feeder: Feeder) {
+  return {
+    versao: feeder.version,
+    agenda: toScheduleDto(feeder.schedule),
+    pausa: toPauseDto(runtime.feeders.activePause(feeder)),
+  };
 }
 
 function configResponse(feeder: Feeder) {
@@ -89,18 +99,23 @@ function configResponse(feeder: Feeder) {
   };
 }
 
-// O cartão de um comedouro na lista.
+// O cartão de um comedouro no dashboard: o bastante para dizer se está tudo bem sem abrir.
 async function summary(runtime: FeederRuntime) {
-  const { online } = await runtime.repositories.status.load();
+  const status = await runtime.devices.getStatus();
   return {
     id: runtime.id,
     apelido: runtime.profile.nickname,
     tipo: runtime.profile.kind,
     criadoEm: runtime.profile.createdAt.toISOString(),
-    online,
-    alertas: (await runtime.alerts.list()).length,
+    online: status.online,
     // Aparelho que ainda não trocou o código pela senha. Simulado está sempre pareado.
     pareado: runtime.profile.ready,
+    estado: status.estado,
+    alertas: status.alertas,
+    ultimaRefeicao: status.ultimaRefeicao,
+    proximaRefeicao: status.proximaRefeicao,
+    garrafa: status.garrafa,
+    pausa: status.pausa,
   };
 }
 
@@ -158,6 +173,7 @@ export function registerRoutes(system: System, push: PushDeps) {
         userOf(request).id,
         body.apelido,
         body.tipo,
+        body.copiarDe,
       );
       return reply
         .code(201)
@@ -292,14 +308,39 @@ function registerFeederRoutes(app: FastifyInstance, system: System) {
     return sendResult(reply, result, 202);
   });
 
-  app.get("/schedules", async (request) =>
-    scheduleResponse(await feederOf(request).feeders.get()),
-  );
+  app.get("/schedules", async (request) => {
+    const runtime = feederOf(request);
+    return scheduleResponse(runtime, await runtime.feeders.get());
+  });
 
   app.put("/schedules", async (request) => {
     const items = scheduleSchema.parse(request.body);
+    const runtime = feederOf(request);
     return scheduleResponse(
-      await feederOf(request).feeders.updateSchedule(items),
+      runtime,
+      await runtime.feeders.updateSchedule(items),
+    );
+  });
+
+  // D19: pausar a agenda até um dia (`ate`) ou até religar (`ate: null`). O "servir agora" continua.
+  app.put("/pausa", async (request) => {
+    const { ate } = pauseSchema.parse(request.body);
+    const runtime = feederOf(request);
+    return scheduleResponse(runtime, await runtime.feeders.pause(ate));
+  });
+
+  app.delete("/pausa", async (request) => {
+    const runtime = feederOf(request);
+    return scheduleResponse(runtime, await runtime.feeders.resume());
+  });
+
+  // D20: troca a agenda e os limites pelos de outro comedouro da conta.
+  app.post("/copiar", async (request) => {
+    const { de } = copySchema.parse(request.body);
+    const runtime = feederOf(request);
+    return scheduleResponse(
+      runtime,
+      await catalog.copySchedule(userOf(request).id, de, runtime.id),
     );
   });
 

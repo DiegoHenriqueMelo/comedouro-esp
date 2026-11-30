@@ -1,5 +1,6 @@
 import { ErroDeDominio } from "../shared/erro-de-dominio.js";
 import { Configuration } from "./configuration.js";
+import type { Pause } from "./pause.js";
 import type { ScheduledMeal } from "./scheduled-meal.js";
 
 // Evento de domínio: toda mudança aceita registra um, e o caso de uso publica depois de salvar.
@@ -14,20 +15,23 @@ export class Feeder {
   private _schedule: ScheduledMeal[];
   private _configuration: Configuration;
   private _version: number;
+  private _pause: Pause | null;
   private _events: ConfigurationChanged[] = [];
 
   private constructor(
     schedule: ScheduledMeal[],
     configuration: Configuration,
     version: number,
+    pause: Pause | null,
   ) {
     this._schedule = schedule;
     this._configuration = configuration;
     this._version = version;
+    this._pause = pause;
   }
 
   static create(): Feeder {
-    return new Feeder([], Configuration.default(), 1);
+    return new Feeder([], Configuration.default(), 1, null);
   }
 
   // Para o repositório recriar um alimentador salvo. Confere as regras de novo: dado ruim no banco não entra.
@@ -35,9 +39,10 @@ export class Feeder {
     schedule: ScheduledMeal[],
     configuration: Configuration,
     version: number,
+    pause: Pause | null = null,
   ): Feeder {
     Feeder.assertValid(schedule, configuration);
-    return new Feeder([...schedule], configuration, version);
+    return new Feeder([...schedule], configuration, version, pause);
   }
 
   get version(): number {
@@ -50,6 +55,39 @@ export class Feeder {
 
   get configuration(): Configuration {
     return this._configuration;
+  }
+
+  // A pausa salva, mesmo que já tenha passado. Para saber se vale num dia, `isPausedOn`.
+  get pause(): Pause | null {
+    return this._pause;
+  }
+
+  isPausedOn(day: string): boolean {
+    return this._pause?.activeOn(day) ?? false;
+  }
+
+  // A pausa vai para o aparelho junto com a configuração: muda a versão como qualquer troca.
+  pauseSchedule(pause: Pause): void {
+    this._pause = pause;
+    this.changed();
+  }
+
+  resumeSchedule(): void {
+    if (this._pause === null) return;
+    this._pause = null;
+    this.changed();
+  }
+
+  // D20: os horários e os limites de outro comedouro, numa troca só. A pausa não vem junto.
+  copyRoutineFrom(source: Feeder): void {
+    const configuration = this._configuration.withLimitsOf(
+      source.configuration,
+    );
+    Feeder.assertValid(source.schedule, configuration);
+
+    this._schedule = source.schedule;
+    this._configuration = configuration;
+    this.changed();
   }
 
   replaceSchedule(meals: ScheduledMeal[]): void {

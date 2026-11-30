@@ -1,5 +1,6 @@
 import { Configuration, TIME_ZONES } from "../domain/feeder/configuration.js";
 import type { Feeder } from "../domain/feeder/feeder.js";
+import { Pause } from "../domain/feeder/pause.js";
 import { Portion } from "../domain/feeder/portion.js";
 import { ScheduledMeal } from "../domain/feeder/scheduled-meal.js";
 import { Timing } from "../domain/feeder/timing.js";
@@ -19,12 +20,25 @@ export type ConfigDto = {
   anguloServir: number;
 };
 
+// A pausa da agenda: até o fim do dia `ate` (AAAA-MM-DD, no fuso do comedouro) ou, com null, até religar.
+export type PauseDto = { ate: string | null };
+
 // A configuração completa que vai para o ESP32 (tópico `config`, retido).
+// A `pausa` vai como foi salva, mesmo que já tenha passado: o aparelho compara com o dia de hoje.
 export type ConfigPayload = {
   versao: number;
   config: ConfigDto & { fusoPosix: string };
   agenda: ScheduleItemDto[];
+  pausa: PauseDto | null;
 };
+
+export function toPauseDto(pause: Pause | null): PauseDto | null {
+  return pause ? { ate: pause.until } : null;
+}
+
+export function fromPauseDto(dto: PauseDto | null | undefined): Pause | null {
+  return dto ? Pause.restore(dto.ate) : null;
+}
 
 export function toScheduleDto(meals: ScheduledMeal[]): ScheduleItemDto[] {
   return [...meals]
@@ -81,5 +95,6 @@ export function toConfigPayload(feeder: Feeder): ConfigPayload {
       fusoPosix: TIME_ZONES[config.fusoHorario] ?? "<-03>3",
     },
     agenda: toScheduleDto(feeder.schedule),
+    pausa: toPauseDto(feeder.pause),
   };
 }
