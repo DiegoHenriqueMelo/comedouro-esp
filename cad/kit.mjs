@@ -7,6 +7,7 @@
 import {
   box,
   CrossSection,
+  centroDeMassa,
   circle,
   closing,
   cyl,
@@ -15,8 +16,10 @@ import {
   gusset,
   hex,
   Manifold,
+  margemNoApoio,
   opening,
   poly,
+  rect,
   SEGS,
   slot,
 } from "./base.mjs";
@@ -46,6 +49,7 @@ export const P = {
   folgaMesa: 1,
   folgaGarganta: 1,
   garganta: {
+    corte: M.corteGarganta, // ponta cortada: a boca fica mais larga, e continua a 1 mm da comporta
     parede: 2.5,
     cone: 48,
     colar: 25,
@@ -117,7 +121,11 @@ export const rAba = rColarFora + G.aba;
 export const yTrilho = [rColarFora + 1, rColarFora + 1 + C.trilhoLarg];
 export const yPino = (yTrilho[0] + yTrilho[1]) / 2;
 export const anguloCone = Math.atan2(G.cone, rColar - P.raioBolso) / DEG;
-export const zGarrafa = zGarganta + G.cone + 1; // onde o corpo da garrafa começa
+// a ponta cortada: o cone fica mais curto e a boca, mais larga, com a mesma inclinação
+export const abreCone = (rColar - P.raioBolso) / G.cone; // quanto o raio cresce por mm de altura
+export const rBocaGarganta = P.raioBolso + G.corte * abreCone;
+export const altCone = G.cone - G.corte;
+export const zGarrafa = zGarganta + altCone + 1; // onde o corpo da garrafa começa
 export const zBordaGarrafa = zGarrafa + M.garrafaCorpo;
 
 // Sextavado com o canto que aponta para o bolso cortado: a comporta só entra numa posição.
@@ -194,19 +202,20 @@ export function mesa() {
 
 /* ---------- garganta: funil da garrafa até o bolso, com aba e dois pinos ---------- */
 export function garganta() {
-  const k = (rColar - P.raioBolso) / G.cone,
+  const k = abreCone,
+    r0 = rBocaGarganta,
     dh = G.parede * Math.sqrt(1 + k * k),
-    zm = (rColarFora - P.raioBolso - dh) / k;
+    zm = (rColarFora - r0 - dh) / k;
   const pts = [
-    [P.raioBolso, 0],
-    [P.raioBolso + G.faca, 0],
-    [P.raioBolso + dh + 4 * k, 4],
+    [r0, 0],
+    [r0 + G.faca, 0],
+    [r0 + dh + 4 * k, 4],
     [rColarFora, zm],
     [rColarFora, hGarganta - G.abaEsp],
     [rAba, hGarganta - G.abaEsp],
     [rAba, hGarganta],
     [rColar, hGarganta],
-    [rColar, G.cone],
+    [rColar, altCone],
   ];
   let m = Manifold.revolve(poly(pts), SEGS);
   for (const s of [1, -1])
@@ -399,6 +408,34 @@ export const garrafa = () =>
 // comporta (a mais fina) num ângulo de giro, na posição de montagem
 export const comportaEm = (a) =>
   comporta(tMin).rotate([0, 0, a]).translate([0, 0, zMesaTopo]);
+
+// equilíbrio da mesa com a comporta em cima: a pior margem, em mm, entre 0° e 60° e com até 300 g de ração na boca
+export function equilibrioDaMesa(apoios) {
+  const me = centroDeMassa(mesa());
+  const margens = [];
+  for (const t of M.espessuras)
+    for (let a = 0; a <= P.giro; a += 10) {
+      const co = centroDeMassa(comporta(t).rotate([0, 0, a]));
+      for (const gramas of [0, 100, 300]) {
+        const tudo = [
+          me,
+          co,
+          { x: F[0], y: F[1], vol: (gramas * 1000) / 1.27 },
+        ];
+        const v = tudo.reduce((s, c) => s + c.vol, 0);
+        const x = tudo.reduce((s, c) => s + c.x * c.vol, 0) / v,
+          y = tudo.reduce((s, c) => s + c.y * c.vol, 0) / v;
+        margens.push(margemNoApoio([x, y], apoios));
+      }
+    }
+  return Math.min(...margens);
+}
+// as duas orelhas da coluna, onde a mesa apoia
+export const apoiosDaColuna = () =>
+  [
+    rect(C.x, -18, C.vaoApoio, C.meiaLarg - 0.5),
+    rect(C.x, -18, -C.meiaLarg + 0.5, -C.vaoApoio),
+  ].map((cs) => cs.intersect(planoMesa()));
 
 /* ---------- o mecanismo montado ---------- */
 export function montagem() {

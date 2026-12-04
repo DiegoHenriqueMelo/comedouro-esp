@@ -12,6 +12,7 @@ import {
 } from "./base.mjs";
 import {
   anguloCone,
+  apoiosDaColuna,
   calco,
   coluna,
   comporta,
@@ -19,6 +20,7 @@ import {
   cupom,
   cupomMacho,
   E,
+  equilibrioDaMesa,
   F,
   garganta,
   mesa,
@@ -26,6 +28,7 @@ import {
   P,
   planoComporta,
   planoMesa,
+  rBocaGarganta,
   sextChave,
   zGarganta,
   zMesa,
@@ -59,7 +62,7 @@ let problemas = conferirPares(peca, [
 ]);
 
 // a comporta tampa a garganta quando serve, e o bolso fica em cima da mesa quando enche
-const boca = circle(F[0], F[1], P.raioBolso);
+const boca = circle(F[0], F[1], rBocaGarganta);
 const tampa = boca.subtract(planoComporta().rotate(P.giro)).area();
 const fundoBolso = boca.subtract(planoMesa()).area();
 const sobreSaida = circle(E[0], E[1], P.raioBolso)
@@ -68,6 +71,14 @@ const sobreSaida = circle(E[0], E[1], P.raioBolso)
 problemas += linha(
   tampa < 0.5,
   `garganta tampada pela comporta em ${P.giro}°: ${tampa.toFixed(2)} mm² descobertos`,
+);
+// com 1 mm de sobra em volta da boca da garganta (Ø ${2 * rBocaGarganta}, ponta cortada ${P.garganta.corte} mm)
+const sobra = circle(F[0], F[1], rBocaGarganta + 1)
+  .subtract(planoComporta().rotate(P.giro))
+  .area();
+problemas += linha(
+  sobra < 0.5,
+  `boca da garganta de Ø ${(2 * rBocaGarganta).toFixed(0)} (ponta cortada ${P.garganta.corte} mm) com 1 mm de sobra dentro da comporta${sobra < 0.5 ? "" : `: falta ${sobra.toFixed(1)} mm²`}`,
 );
 problemas += linha(
   fundoBolso < 0.5,
@@ -108,6 +119,15 @@ const presos = parafusos.filter(
 problemas += linha(
   presos.length === 0,
   `chave de fenda alcança de cima os ${parafusos.length} parafusos (pé e servo)${presos.length ? `; bloqueados: ${presos.map(([n, x, y]) => `${n} em (${x.toFixed(0)}, ${y.toFixed(0)})`).join(", ")}` : ""}`,
+);
+// só com a coluna, a mesa tomba para a frente até encostar na base do cubo
+const margemMesa = equilibrioDaMesa(apoiosDaColuna());
+linha(
+  margemMesa > 0,
+  margemMesa > 0
+    ? "mesa em pé só com o apoio da coluna"
+    : `mesa NÃO fica em pé só com o apoio da coluna (peso ${(-margemMesa).toFixed(0)} mm para fora): calce por baixo na bancada; no aparelho final, use a capa-baixo-com-bico`,
+  true,
 );
 linha(
   anguloCone >= 50,

@@ -5,9 +5,9 @@ As peças do dispenser de garrafa, desenhadas por código (biblioteca [manifold-
 | Conjunto | Para quê | Arquivos | Marco |
 |---|---|---|---|
 | **Kit de teste** | O mecanismo: coluna, mesa, comporta, cubo e garganta. Testa a dose com ração de verdade, na bancada | [`stl/kit/`](stl/kit/) | M4 |
-| **Revestimento** | O aparelho final: pedestal com a balança e a eletrônica, capa, coluna da tampa, tampa com o sensor de nível, prato e bico | [`stl/revestimento/`](stl/revestimento/) | M9 |
+| **Revestimento** | O aparelho final: pedestal com a balança e a eletrônica, capa com o bico e a garganta, reservatório de 2 tubos rosqueados, coluna da tampa, tampa com o sensor de nível e prato | [`stl/revestimento/`](stl/revestimento/) | M9 |
 
-As peças do kit continuam no aparelho final. Só o pé da coluna passa da tábua para o pedestal.
+A coluna, a mesa, a comporta e o cubo do kit continuam no aparelho final; o pé da coluna passa da tábua para o pedestal. A garganta e a garrafa só servem no kit: no aparelho final, a garganta é parte da capa de cima, e a garrafa vira um tubo impresso.
 
 Os `.stl` já saem deitados na posição de impressão e conferidos. A cada geração, o script monta tudo e confere três coisas:
 - nenhuma peça invade outra;
@@ -26,7 +26,9 @@ Todas as medidas que dependem do que você comprou ficam em [`medidas.mjs`](medi
 | Diâmetro do disco redondo do servo (`discoServoD`) | 21 mm | É o braço redondo que vem no saquinho do servo. Meça com régua ou paquímetro | Cubo |
 | Altura do disco acima da caixa do servo (`discoServoTopo`) | 6 mm | Encaixe o disco no eixo e meça da tampa da caixa até o topo do disco | Altura de tudo |
 | Maior medida do grão de ração (`espessuras`) | grão de 8 mm, comportas de 10 e 12 mm | Meça 5 grãos e pegue o maior. A espessura da comporta é 1,2 × essa medida | Comportas |
-| Altura do corpo da garrafa (`garrafaCorpo`) | 215 mm | Depois de cortar o fundo, meça do ponto onde o ombro chega ao diâmetro cheio até a borda do corte | Coluna da tampa, tampa |
+| Altura do corpo da garrafa (`garrafaCorpo`) | 215 mm | Depois de cortar o fundo, meça do ponto onde o ombro chega ao diâmetro cheio até a borda do corte | Só o kit de teste |
+| Corte da ponta da garganta (`corteGarganta`) | 4 mm | É uma escolha, não uma medida. Acima de ~5 mm a boca passa da borda da comporta | Garganta do kit e da capa de cima |
+| Capacidade do reservatório (`reservatorioLitros`) | 2 L | Também uma escolha: a altura dos tubos sai dela | Tubos, coluna da tampa |
 | Tigela (`tigela`) | base Ø 92, borda Ø 132, altura 37 mm | Régua na base, na borda e na altura | Prato, posição do bico |
 | Impressora (`impressora`) | Bambu Lab A1 mini, 180 × 180 × 180 mm | — | Conferência de tamanho |
 
@@ -66,7 +68,7 @@ No Bambu Studio:
 | `mesa` | 1 | **PETG natural** | Já está de cabeça para baixo. 5 camadas em cima e embaixo |
 | `comporta-10mm` e `comporta-12mm` | 1 de cada | **PETG natural** | 4 perímetros, 20% de preenchimento |
 | `cubo` | 1 | PETG | 100% de preenchimento. O teto do rebaixo do disco é uma ponte curta, e é normal sair um pouco caído |
-| `garganta` | 1 | **PETG natural** | Já está de cabeça para baixo, com a aba na mesa |
+| `garganta` | 1 | **PETG natural** | Já está de cabeça para baixo, com a aba na mesa. Ponta cortada 4 mm (boca de Ø 42) |
 | `calco-2mm` | 1 (são 2 peças no arquivo) | PETG | 100%. Só serve para a comporta de 12 mm |
 
 "Natural" quer dizer PETG sem pigmento, porque essas peças encostam na ração (decisão D14 do plano). O kit gasta uns **250 g de filamento**.
@@ -118,50 +120,74 @@ O disco encaixa no eixo em passos de ~14°, então o ajuste fino é por software
 1. Sem a garrafa, ajuste o `anguloEncher` até o bolso ficar centrado embaixo da garganta.
 2. O `anguloServir` é o `anguloEncher` mais 60° ou menos 60°: use o lado em que o bolso vai para o furo de saída. Confira se o bolso fica inteiro sobre o furo, porque a sobra é só 1 mm de cada lado.
 
+**Atenção à mesa na bancada:** só com o apoio da coluna, ela tomba um pouco para a frente (1,7°) até encostar na base do cubo. Ponha um calço embaixo dela, de 83 mm até a tábua, fora do caminho do copo.
+
 ## 4. Revestimento (M9)
 
 ### 4.1 Como ficou
 
 | | Medida |
 |---|---|
-| Altura total, com a tampa | 432 mm |
+| Altura total, com a tampa | 435 mm |
 | Borda da tigela | 99 mm do chão |
 | Pedestal | 170 × 323 × 63 mm, frente em meia-lua em volta da tigela |
-| Capa | 169 × 151 × 174 mm, em duas peças empilhadas |
-| Coluna da tampa | 60 × 42 × 369 mm, em três peças, atrás da capa |
+| Capa | 169 × 151 × 174 mm, em duas peças empilhadas: a de baixo com o bico, a de cima com a garganta |
+| Reservatório | 2 tubos impressos, rosqueados, de Ø 110 × 112 mm cada: 2,0 L com a garganta |
+| Coluna da tampa | 60 × 42 × 372 mm, em três peças, atrás da capa |
 
 O desenho parte do [modelo 3D](https://claude.ai/artifact/6WYF1TqG1M9dxTngaVKYsh), mas **não é igual a ele**. A parte da dose é a mesma: bolso, giro de 60°, leque, furo de saída e cone da garganta. A estrutura foi redesenhada para imprimir na A1 mini, alcançar os parafusos e lavar sem ferramenta. As diferenças principais:
 
-- **Disposição.** A coluna fica ao lado do servo, não atrás dele. A garganta tem aba e apoia em dois trilhos, e a garrafa fica 15 mm fora do centro da capa. Por isso a capa ficou mais larga e mais rasa que a do modelo (169 × 151 mm contra 160 × 206).
-- **Capa em duas peças empilhadas.** A **capa de baixo** fica parafusada no pedestal: esconde o servo e a coluna e tem a rampa sobre a tigela. A **capa de cima** só apoia nela, centralizada por uma aba, e sai inteira para cima na hora de lavar. Cada uma cabe na A1 mini, então as 4 partes previstas no plano viraram 2.
+- **Disposição.** A coluna fica ao lado do servo, não atrás dele, e o reservatório fica 15 mm fora do centro da capa. Por isso a capa ficou mais larga e mais rasa que a do modelo (169 × 151 mm contra 160 × 206).
+- **Capa em duas peças empilhadas.** A **capa de baixo** fica parafusada no pedestal e tem o bico. A **capa de cima** tem a garganta, só apoia na de baixo, centralizada por uma aba, e sai inteira para cima na hora de lavar.
+- **Reservatório impresso** no lugar da garrafa PET (a garrafa só fica no kit de teste).
 - **Coluna da tampa atrás da capa,** parafusada no pedestal. A capa sai sem esbarrar nela, e a cantoneira da parede segura o conjunto pela base.
-- **Prato e tampa.** O prato tem 8 mm com rebaixo para a tigela, no lugar de 4 mm com anel. A tampa não tem o aro que entra na garrafa: a dobradiça é que a centraliza.
-- **Bico separado,** em PETG natural. É uma caixinha embaixo do furo de saída da mesa, com o fundo a 39°. Ela apoia em duas orelhas sobre a rampa da capa e atravessa a rampa por um rasgo. A ração sai 8 mm acima da borda da tigela, 13 mm para dentro.
+- **Prato de 8 mm** com rebaixo para a tigela, no lugar de 4 mm com anel.
 
-### 4.2 O que imprimir
+### 4.2 As peças que encostam na ração
 
-| Arquivo | Material | Como imprimir |
-|---|---|---|
-| `pedestal-tras` | PLA ou PETG, qualquer cor | Já está de cabeça para baixo (tampo na mesa). 3 perímetros, 20% |
-| `pedestal-frente` | PLA ou PETG | Idem |
-| `fundo-tras` | PLA ou PETG | Como está. Chapa de 3 mm com os rasgos das abraçadeiras |
-| `fundo-frente` | PLA ou PETG | Como está, com o apoio da célula e os pinos dos batentes para cima. 4 perímetros |
-| `prato` | PLA ou PETG | Como está. 25%, 4 camadas em cima |
-| `espacador-celula` | PLA ou PETG | 100% |
-| `capa-baixo` | PLA ou PETG | De pé, como está. A rampa a 45° dispensa suporte |
-| `capa-cima` | PLA ou PETG | Já está de cabeça para baixo. 5 camadas em cima: o tampo aguenta o gato |
-| `coluna-tampa-1`, `-2` e `-3` | PLA ou PETG | De pé, como estão. A de baixo tem a flange; a de cima, a dobradiça |
-| `tampa` | PLA ou PETG | Como está. O alojamento do sensor fica virado para a mesa |
-| `bico` | **PETG natural** | Já está deitado sobre o fundo. Encosta na ração |
+Estas quatro vão em **PETG natural**:
 
-Nada pede suporte. Somando as peças maciças dá ~1,6 kg; com o preenchimento acima, o revestimento gasta perto de **1 kg de filamento**.
+**Capa de baixo com o bico** (`capa-baixo-com-bico`)
+- Por dentro, o bico é redondo: boca de Ø 39 mm embaixo do furo da mesa (Ø 38), afinando até uma saída de Ø 28 mm na rampa. O fundo tem 42° no mínimo, sem degrau nem canto vivo.
+- A boca fica 0,2 mm abaixo da mesa, e uma beirada de 3 mm abraça o canto dela por fora, com 0,4 mm de folga.
+- Ela segura a mesa. Só com o apoio da coluna, a mesa tomba para a frente até encostar na base do cubo, porque o peso dela fica à frente do apoio. Com a boca do bico e a mão-francesa do outro lado, ela fica em pé com 11 mm de margem.
+- O bico não sai para lavar: tire a mesa e limpe por dentro, pela boca, com pano ou escova.
 
-Na A1 mini, cada peça grande vai sozinha numa placa. As pequenas podem dividir placa:
-- coluna-tampa-1 + coluna-tampa-2;
-- prato + espaçador;
-- tampa + bico, se forem do mesmo material.
+**Capa de cima com a garganta** (`capa-cima-com-garganta`)
+- O funil é o do kit, com a **ponta cortada 4 mm** (`corteGarganta` em `medidas.mjs`): a boca fica com Ø 42 mm, a 1 mm acima da comporta.
+- O corte vai até ~5 mm. Com 1 cm, a boca ficaria com Ø 51 e passaria 3,5 mm da borda da comporta: ao servir, a ração cairia por fora, dentro da capa. Para chegar a 1 cm, a comporta e a mesa precisariam ser maiores.
+- A altura da garganta é para a **comporta de 10 mm**. Se o teste pedir a de 12 mm, deixe só `12` em `espessuras` e gere de novo: só esta capa muda.
+- No topo, um encaixe com rosca de 17 mm de fundo recebe o tubo de baixo.
 
-### 4.3 Parafusos e o resto
+**Tubo** (`tubo`, imprima **2 vezes**)
+- Ø 104 mm por dentro, como a garrafa, e 112 mm de altura. Os dois juntos, com a garganta, levam 2,0 L de ração.
+- Embaixo, um pescoço com rosca; em cima, um encaixe com rosca. O tubo de baixo rosqueia na capa de cima, e o de cima rosqueia no de baixo.
+- A rosca é direita, trapezoidal, de passo 6 mm e com 0,4 mm de folga: gire no sentido horário para apertar, até o ombro do tubo encostar. Os flancos a 45° imprimem sem suporte.
+
+**Tampa** (`tampa`, PLA ou PETG)
+- Um anel embaixo dela entra no encaixe do tubo de cima, com 0,6 mm de folga, e a centraliza no tubo.
+- A dobradiça fica toda embaixo da tampa. Assim ela imprime de cabeça para baixo, sem suporte, e abre até 100° sem bater na coluna.
+
+### 4.3 O que imprimir
+
+| Arquivo | Qtd. | Material | Como imprimir |
+|---|---|---|---|
+| `pedestal-tras`, `pedestal-frente` | 1 de cada | PLA ou PETG, qualquer cor | Já estão de cabeça para baixo (tampo na mesa). 3 perímetros, 20% |
+| `fundo-tras` | 1 | PLA ou PETG | Como está. Chapa de 3 mm com os rasgos das abraçadeiras |
+| `fundo-frente` | 1 | PLA ou PETG | Como está, com o apoio da célula e os pinos dos batentes para cima. 4 perímetros |
+| `prato` | 1 | PLA ou PETG | Como está. 25%, 4 camadas em cima |
+| `espacador-celula` | 1 | PLA ou PETG | 100% |
+| `capa-baixo-com-bico` | 1 | **PETG natural** | De pé, como está. 3 perímetros, 20% |
+| `capa-cima-com-garganta` | 1 | **PETG natural** | Já está de cabeça para baixo. 5 camadas em cima: o tampo aguenta o gato |
+| `tubo` | **2** | **PETG natural** | Já está de cabeça para baixo (o encaixe na mesa, o pescoço para cima). 3 perímetros, 15% |
+| `coluna-tampa-1`, `-2` e `-3` | 1 de cada | PLA ou PETG | De pé, como estão. A de baixo tem a flange; a de cima, a dobradiça |
+| `tampa` | 1 | PLA ou PETG | Já está de cabeça para baixo. O alojamento do sensor fica para cima |
+
+Nada pede suporte. Somando as peças maciças dá ~2 kg; com o preenchimento acima, o revestimento gasta perto de **1,2 kg de filamento**, uns 500 g dele em PETG natural.
+
+Na A1 mini, cada peça grande vai sozinha numa placa, os tubos também. As pequenas podem dividir placa: coluna-tampa-1 + coluna-tampa-2, e prato + espaçador.
+
+### 4.4 Parafusos e o resto
 
 | Onde | O quê |
 |---|---|
@@ -180,14 +206,14 @@ Na A1 mini, cada peça grande vai sozinha numa placa. As pequenas podem dividir 
 | Eletrônica | Abraçadeiras de nylon finas (2,5 mm), passando pelos rasgos do fundo de trás |
 | Sensor de nível | Cola quente ou fita dupla face, no alojamento da tampa |
 
-### 4.4 Montagem
+### 4.5 Montagem
 
 Faça na ordem: tudo que tem porca embaixo do tampo do pedestal vai antes dos fundos.
 
 1. **Pedestal.** Una as duas metades com os 3 M3 pela parede do meio.
-2. **Capa de baixo.** Apoie no pedestal e parafuse as 3 abas por dentro, com a porca embaixo do tampo.
+2. **Capa de baixo com o bico.** Apoie no pedestal e parafuse as 3 abas por dentro, com a porca embaixo do tampo.
 3. **Coluna do kit, já com o servo.**
-   1. Desça a coluna por dentro da capa de baixo.
+   1. Com o bico fixo, o pé não desce reto: desça a coluna uns **2 cm para trás** (para o lado da coluna da tampa) e, com o pé no tampo, empurre para a frente até os furos baterem.
    2. Passe o cabo do servo pelo furo do tampo.
    3. Parafuse o pé com os 3 M4 × 20.
 4. **Coluna da tampa.**
@@ -202,20 +228,24 @@ Faça na ordem: tudo que tem porca embaixo do tampo do pedestal vai antes dos fu
 8. **Fundos.** Parafuse os dois fundos e cole os pés de borracha.
 9. **Prato.** Pelo vão de cima, ponha o espaçador sobre a ponta livre da célula e o prato por cima, e aperte os 2 parafusos por cima do prato.
 10. **Batentes.** Ponha os 3 parafusos M3 × 16 com a porca no encaixe de baixo do prato. Rosqueie cada um até encostar no pino do fundo e volte **uma volta inteira** (0,5 mm). Depois refaça a tara e a calibração (M5).
-11. **Mecanismo, como no kit.** Servo a 90°, cubo, **bico** (apoiado na rampa da capa, embaixo do furo da mesa), mesa, comporta e garganta.
-12. **Capa de cima.** Desça por cima de tudo até encaixar na aba da capa de baixo.
-13. **Garrafa e tigela.** Garrafa pelo furo do tampo, tampa fechada, tigela no prato.
-14. **Parede.** Encoste na parede e prenda a coluna da tampa com a cantoneira (seção 5.2 do plano: sem ela, o conjunto tomba com um empurrão pequeno).
+11. **Mecanismo.** Servo a 90°, cubo, mesa (apoia nos pinos da coluna e na boca do bico) e a comporta de 10 mm.
+12. **Capa de cima com a garganta.** Desça por cima de tudo até encaixar na aba da capa de baixo. A boca da garganta fica 1 mm acima da comporta.
+13. **Tubos.** Rosqueie o tubo de baixo no encaixe da capa de cima e o de cima no de baixo, no sentido horário, até cada ombro encostar. Ponha a ração e feche a tampa.
+14. **Tigela** no prato.
+15. **Parede.** Encoste na parede e prenda a coluna da tampa com a cantoneira (seção 5.2 do plano: sem ela, o conjunto tomba com um empurrão pequeno).
 
-### 4.5 Para lavar
+### 4.6 Para lavar
+
+Lave quando a ração estiver no fim. O tubo é aberto embaixo, então, cheio, a ração cai pelo pescoço assim que ele sai da rosca.
 
 Tudo sai sem ferramenta, nesta ordem:
-1. Abra a tampa e tire a garrafa por cima.
-2. Levante a capa de cima uns 11 cm e tire.
-3. Tire a garganta, a comporta e a mesa, como no kit (seção 3.4).
-4. Por último, levante o bico para fora do rasgo da rampa.
+1. Abra a tampa e desrosqueie o tubo de cima e depois o de baixo.
+2. Levante a capa de cima, com a garganta, uns 11 cm e tire.
+3. Levante a comporta do sextavado.
+4. Levante a mesa uns 2 cm, puxe para o lado da garganta até ela sair de baixo do trilho da frente, e tire.
+5. Limpe o bico por dentro, pela boca, com pano ou escova: ele faz parte da capa de baixo, que fica no lugar.
 
-O servo, o cubo, a coluna e a capa de baixo ficam no lugar. A tigela sai do prato a qualquer hora.
+O servo, o cubo, a coluna e a capa de baixo ficam no lugar. A tigela sai do prato a qualquer hora. As peças de PETG vão lavadas à mão: acima de ~70 °C elas deformam.
 
 ## 5. Como o código está organizado
 
@@ -238,10 +268,14 @@ O servo, o cubo, a coluna e a capa de baixo ficam no lugar. A tigela sai do prat
 - a parede da garganta tem a inclinação para a ração escorrer.
 
 **Conferências do revestimento:**
-- os 230 pares de peças da montagem completa (kit, revestimento, tigela e garrafa);
+- os 209 pares de peças da montagem completa (kit, revestimento, tigela e tubos), com as roscas montadas;
 - a tampa abre até 100°;
-- a capa de cima sobe 11 cm, a mesa levanta e o bico sai pelo rasgo, sem esbarrar em nada;
-- a ponta do bico fica dentro da tigela e acima da borda;
-- o fundo do bico tem a inclinação para a ração escorrer.
+- a capa de cima, com a garganta, sobe 11 cm e a mesa levanta, sem esbarrar em nada;
+- a boca da garganta fica 1 mm acima da comporta, tampada por ela ao servir com 1 mm de sobra;
+- a coluna entra recuada e desliza para baixo do bico;
+- o bico solta a ração dentro da tigela, com o fundo inclinado o bastante;
+- a mesa fica em pé (equilíbrio com a comporta e até 300 g de ração);
+- o reservatório tem a capacidade pedida;
+- as peças novas imprimem sem suporte (nenhum pedaço começa no ar).
 
 **Regra das booleanas:** as peças que se somam ou se cortam sempre se cruzam um pouco, nunca encostam face com face. Face coincidente vira triângulo de área zero, e o STL sai com furo.
