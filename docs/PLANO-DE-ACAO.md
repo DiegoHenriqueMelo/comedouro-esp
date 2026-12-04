@@ -435,7 +435,7 @@ Valores do CAD (`cad/`): as medidas que você confere ficam em `cad/medidas.mjs`
 
 | Parâmetro | Valor inicial | Por quê |
 |---|---|---|
-| Garrafa | PET de 2 L, corpo Ø 105 mm. Gargalo cortado onde o ombro passa de **Ø 54 mm**; fundo cortado | A boca da garrafa (~21 mm) é estreita demais para ração de gato e forma ponte |
+| Garrafa | PET de 2 L, corpo Ø 105 mm. Gargalo cortado onde o ombro passa de **Ø 54 mm**; fundo cortado. Só no kit de teste (M4) | A boca da garrafa (~21 mm) é estreita demais para ração de gato e forma ponte. No aparelho final, o reservatório é impresso |
 | Reservatório | ≈ 2 L | ≈ 0,9 kg de ração (a 0,45 kg/L); cerca de 2 semanas para um gato |
 | Garganta | Cone de Ø 110 para Ø 36 mm em 50 mm de altura (paredes a ~53°) + colar de 25 mm para o ombro da garrafa | Ração para de escorrer abaixo de ~40° |
 | Comporta | Leque de raio 70 mm, bolso de Ø 36 mm a 48 mm do eixo. Espessura = 1,2 × a maior medida do grão, no mínimo 6 mm (10 mm para grão de 8 mm; seção 5.2) | Com 10 mm, bolso de ≈ 10 mL → ≈ 4,6 g por giro. **Calibrar com balança** |
@@ -443,13 +443,14 @@ Valores do CAD (`cad/`): as medidas que você confere ficam em `cad/medidas.mjs`
 | Mesa | 4 mm, furo de saída de Ø 38–40 mm | Um pouco maior que o bolso, para ele esvaziar inteiro |
 | Folgas da comporta | 1 mm para a garganta. Na mesa, ela apoia e desliza. Encaixes com 0,2 mm por lado | A garganta desce ~0,3 mm com a garrafa cheia (seção 5.2). A folga dos encaixes é ajustada no cupom do M4 |
 | Fixação da comporta | Braço redondo que vem com o servo, parafusado num **cubo** impresso. A comporta encaixa no sextavado do cubo e fica presa entre a mesa e a garganta, sem porca. Um canto do sextavado é cortado, para ela só entrar numa posição | A comporta sai para lavar sem ferramenta e não tem como ser montada virada (virada, o leque bateria na coluna). O servo fica montado |
-| Bico | Caixa de 45 × 45 mm embaixo do furo de saída da mesa, com o fundo a 39°, apoiada em duas orelhas na rampa da capa. Solta a ração 8 mm acima da borda da tigela e 13 mm para dentro | Acima de 35° a ração desliza no PETG. Sai para cima, para lavar |
+| Bico | Redondo, embutido na capa de baixo: boca de Ø 39 embaixo do furo da mesa, saída de Ø 28 na rampa, fundo a 42° ou mais. Solta a ração 6 mm para dentro da tigela e 15 mm acima da borda | Acima de 35° a ração desliza no PETG. A boca também segura a mesa |
 | Coluna | Perfil em U de 30 × 26 mm, 186 mm de altura, aberto atrás | O cabo do servo desce por dentro |
 | Pedestal | 170 × 323 × 63 mm, frente em meia-lua; 2 metades + 2 fundos | Guarda a eletrônica e a balança e levanta a tigela. Cada metade (170 × 162 mm) cabe na A1 mini |
 | Tigela | Borda a 99 mm do chão, sobre o prato da balança (Ø 142 × 8 mm, folga de 2 mm) | Altura mais confortável para o gato |
-| Capa da torre | 169 × 151 × 174 mm, 2 peças empilhadas. A de baixo fica parafusada no pedestal, com a rampa sobre a tigela e o rasgo do bico. A de cima sai para cima, para lavar | Esconde o mecanismo. Paredes de 2,5 mm e tampo de 4 mm (gato em cima, item 5 da seção 5.2). Cada peça cabe na A1 mini |
+| Capa da torre | 169 × 151 × 174 mm, 2 peças empilhadas. A de baixo fica parafusada no pedestal, com o bico redondo embutido na rampa. A de cima tem a garganta embutida, com o encaixe rosqueado do reservatório, e sai para cima, para lavar | Esconde o mecanismo. Paredes de 2,5 mm e tampo de 4 mm (gato em cima, item 5 da seção 5.2). Cada peça cabe na A1 mini |
 | Coluna da tampa | 60 × 42 × 369 mm atrás da capa, parafusada no pedestal, com a dobradiça em cima; 3 peças | Leva o cabo do sensor de nível e recebe a cantoneira da parede |
-| Altura total | ~43 cm | |
+| Reservatório | 2 tubos impressos de Ø 110 × 112 mm, rosqueados um no outro e na garganta: 2,0 L | Substitui a garrafa PET no aparelho final; a garrafa continua no kit de teste |
+| Altura total | ~44 cm | |
 
 **Sugestões para o serviço de impressão:** PETG, camada de 0,2 mm, 3 perímetros, 20–25% de preenchimento. Na comporta, 20% de preenchimento com 4 perímetros bastam (análise de elementos finitos, seção 5.2). No cubo, 100% de preenchimento. A garganta é impressa de cabeça para baixo, com a aba na mesa, e as paredes a 53° dispensam suporte. A tabela por peça está no [README do CAD](../cad/README.md).
 
@@ -458,11 +459,11 @@ Valores do CAD (`cad/`): as medidas que você confere ficam em `cad/medidas.mjs`
 | Peça | Material | Como sai | Limpeza |
 |---|---|---|---|
 | Tigela | Inox comprado | Solta no prato da balança | Todo dia ou a cada 2 dias; vai à lava-louças |
-| Garrafa | PET reaproveitado | Sai pela garganta | Pano úmido ao reabastecer. Quando ficar riscada ou encardida, troque por outra garrafa |
-| Garganta | PETG natural | Levanta do braço da coluna | Semanal, à mão |
+| Reservatório | 2 tubos de PETG natural (no kit, garrafa PET) | Desrosqueia, com a ração no fim | Semanal, à mão |
+| Garganta | PETG natural, parte da capa de cima | A capa de cima sai para cima | Semanal, à mão |
 | Comporta | PETG natural | Levanta do sextavado do cubo | Semanal, à mão; reveze com a reserva |
 | Mesa | PETG natural | Levanta dos pinos da coluna | Semanal, à mão |
-| Bico | PETG natural | Levanta do rasgo da capa | Semanal, à mão |
+| Bico | PETG natural, parte da capa de baixo | Não sai: limpa no lugar, pela boca, depois de tirar a mesa | Semanal, com pano ou escova |
 
 O PETG deforma com calor (a partir de ~70 °C), por isso as peças impressas são lavadas à mão, não na lava-louças.
 
@@ -971,3 +972,5 @@ dispenser/
 | 19/11/2026 | Kit de teste do M4 pronto para imprimir: `cad/gerar-kit.mjs` gera 9 STLs e confere a montagem (sem peça invadindo outra na varredura de 0° a 60°). O CAD passa de OpenSCAD para JavaScript + manifold-3d (D15). A comporta fica presa entre a mesa e a garganta, sem porca borboleta, e o sextavado tem um canto cortado para ela só encaixar numa posição. Um tubo de teste substitui o bico até o M9. |
 | 23/11/2026 | Impressora definida: Bambu Lab A1 mini (180 × 180 × 180 mm). A coluna do kit desceu 8 mm (prateleira a 62 mm) para caber com sobra. O pé e o apoio da mesa foram redesenhados porque a chave de fenda não alcançava 5 dos 7 parafusos (3 do pé e 2 de trás do servo), e o script passou a conferir isso. No revestimento, a capa da torre vai em 4 partes e a coluna da tampa em 2. |
 | 23/11/2026 | Revestimento do M9 modelado (`cad/revestimento.mjs`, 13 STLs). O script monta o kit, o revestimento, a tigela e a garrafa e confere 230 pares de peças. Também confere a tampa abrindo, a capa de cima saindo, a mesa e o bico saindo para lavar e onde a ração cai. A capa ficou em 2 peças empilhadas (não 4), e a coluna da tampa passou para trás da capa, parafusada no pedestal (3 peças). A mesa do kit perdeu o tubo de teste, para o bico ter altura até a tigela. As medidas passaram para `cad/medidas.mjs`. |
+| 01/12/2026 | Nova peça `capa-baixo-com-bico`: a capa de baixo e o bico numa peça só, com o bico redondo por dentro e encaixe na mesa. Ela também segura a mesa, que tombava por ter só o apoio da coluna. O bico deixa de sair para lavar (exceção às regras 1 e 2 da seção 5.1). |
+| 04/12/2026 | Garganta com a ponta cortada 4 mm (boca de Ø 42; mais que ~5 mm passaria da comporta) e embutida na capa de cima, para a comporta de 10 mm. A garrafa PET dá lugar a um reservatório impresso: 2 tubos iguais de 2,0 L, com rosca trapezoidal, um rosqueado no outro e o de baixo na garganta. A tampa ganha um anel que entra no tubo de cima, e a dobradiça passa para baixo dela, para imprimir sem suporte. Saem `capa-baixo`, `bico` e `capa-cima`. |
